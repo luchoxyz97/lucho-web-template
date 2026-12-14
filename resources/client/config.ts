@@ -4,6 +4,6 @@ const config = {
     version: '1.0',
 
     // false: usable without logging in; only what is marked "requiresSession" asks for it.
-    // true:  without a session everything that is not "isPublic" is greyed out, and the login opens at start.
+    // true:  without a session everything that is not "isPublic" is hidden, and the login opens at start.
     requireLogin: false,
 };

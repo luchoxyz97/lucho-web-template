@@ -11,10 +11,9 @@ UIkit.icon.add({
 function createDesktopIcons(desktopIcons: DesktopIcon[]) {
     const $box = $('<div>', { class: 'desktop-icons' }).prependTo('#desktop');
 
-    desktopIcons.forEach(desktopIcon => {
+    desktopIcons.filter(desktopIcon => !isLocked(desktopIcon)).forEach(desktopIcon => {
         let pointerType = '';
         $('<button>', { type: 'button', class: 'desktop-icon' })
-            .prop('disabled', isLocked(desktopIcon))
             .attr('data-help', `${desktopIcon.help ?? desktopIcon.text}. Doble clic para abrir`)
             .html(`<span uk-icon="icon: ${desktopIcon.icon}; ratio: 1.4"></span><span>${escapeHtml(desktopIcon.text)}</span>`)
             .on('pointerdown', e => pointerType = e.pointerType!)

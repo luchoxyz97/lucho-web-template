@@ -124,6 +124,7 @@ function gridWindow({ columns, rows, dataSource, onChoose, filterable = false, p
         filterable?: boolean | 'row'; pageable?: boolean; columnMenu?: boolean;
         sortable?: boolean | 'multiple'; resizable?: boolean; toolbar?: ToolbarButton[];
     }): MdiWindow {
+    const buttons = toolbar.filter(button => !isLocked(button));   // only those with access
     const win = openWindow({
         icon: 'table',
         width: 640,
@@ -132,9 +133,8 @@ function gridWindow({ columns, rows, dataSource, onChoose, filterable = false, p
         unique: true,
         okText: 'Elegir',
         ...options,
-        content: `${toolbar.length ? `<div class="toolbar">${toolbar.map((button, i) => `
-            <button type="button" class="uk-button uk-button-default uk-button-small" data-button="${i}"
-                ${isLocked(button) ? 'disabled' : ''}>
+        content: `${buttons.length ? `<div class="toolbar">${buttons.map((button, i) => `
+            <button type="button" class="uk-button uk-button-default uk-button-small" data-button="${i}">
                 ${button.icon ? `<span uk-icon="icon: ${button.icon}; ratio: .8"></span>` : ''}
                 ${escapeHtml(button.text)}
             </button>`).join('')}</div>` : ''}<div class="fill"></div>`,
@@ -146,7 +146,7 @@ function gridWindow({ columns, rows, dataSource, onChoose, filterable = false, p
     if (!win.isNew) return win;
     win.$el.addClass('fill-body');
 
-    const defaultButton = toolbar.find(button => button.isDefault && !isLocked(button));
+    const defaultButton = buttons.find(button => button.isDefault);
     function run(button: ToolbarButton) {
         const row = grid.selectedItem();
         if (button.needsRow && !row) Message.notify('Elija un registro de la lista', 'info');
@@ -161,7 +161,7 @@ function gridWindow({ columns, rows, dataSource, onChoose, filterable = false, p
     });
     const grid: UiGrid = $box.data('ui');
     win.$el.find('[data-button]').on('click', function () {
-        run(toolbar[Number(this.dataset.button)]!);
+        run(buttons[Number(this.dataset.button)]!);
     });
     grid.focus();
     return win;

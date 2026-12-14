@@ -39,7 +39,7 @@ interface MdiWindow {
 interface Lockable {
     isPublic?: boolean
     requiresSession?: boolean
-    permission?: string        // greyed out without it (see app/services/permissions.ts)
+    permission?: string        // hidden without it (see app/services/permissions.ts)
 }
 
 interface MenuOption extends Lockable {

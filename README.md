@@ -152,8 +152,8 @@ createMenu('#menu', [
 | `action` | The function to run |
 | `options` | Submenu |
 | `disabled` | Shown greyed out |
-| `requiresSession` | Greyed out while there is no session |
-| `permission` | Greyed out without that permission, for example `'users.view'` |
+| `requiresSession` | Hidden while there is no session |
+| `permission` | Hidden without that permission, for example `'users.view'` |
 | `isPublic` | Available even when login is required (on an option or a menu) |
 
 Two things to watch when choosing shortcuts: the browser keeps some for itself (`Ctrl+N`, `Ctrl+T`, `Ctrl+W`), and if a menu uses the letter `N`, `Alt+N` opens the menu instead of running the shortcut.
@@ -520,7 +520,7 @@ In `resources/client/config.ts`:
 | `requireLogin` | Without a session |
 |---|---|
 | `false` (default) | Everything works, except what is marked `requiresSession` |
-| `true` | Everything that is not `isPublic` is greyed out, and the login opens at start |
+| `true` | Everything that is not `isPublic` is hidden, and the login opens at start |
 
 People log in with their username or email. Only users with status `active` can log in. They are managed in
 **Seguridad > Usuarios**; from the console there are `node ace user:create` and `node ace user:admin <user>`
@@ -532,7 +532,7 @@ People log in with their username or email. Only users with status `active` can 
   or deleting the user does stop them.
 - Passwords are stored with scrypt. Hashes from another system are not recognised.
 
-Greying options out protects nothing: anything running in the browser can be bypassed. Protect the APIs.
+Hiding options protects nothing: anything running in the browser can be bypassed. Protect the APIs.
 
 In the browser, `session.user` has the full name of the user, or is empty.
 
@@ -565,7 +565,7 @@ To protect a new module:
    ```
 
 3. In the client, `permission: 'customers.view'` on the menu option, or `can('customers.view')` in your code.
-   This only greys things out: what protects is step 2.
+   This only hides things: what protects is step 2. A menu left without options is hidden too.
 
 A change of roles applies at once in the server; the menu of who is logged in updates on reload.
 

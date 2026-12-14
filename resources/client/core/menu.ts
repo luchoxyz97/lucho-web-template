@@ -8,8 +8,8 @@
 //           { text: 'E&xportar', options: [...] },   // submenu
 //       ] },
 //   ], fallbackAction);
-// "requiresSession: true" greys it out without a session; "isPublic: true" (on an option or a menu)
-// keeps it available even when login is required.
+// "requiresSession: true" hides it without a session and "permission: 'users.view'" without that
+// permission; "isPublic: true" (on an option or a menu) keeps it available even when login is required.
 // A menu with "alignRight: true" goes on the right side of the bar; it may have an "icon".
 // With "action" instead of "options", it is a button on the bar.
 
@@ -34,18 +34,33 @@ function closeMenus() {
     $('.menu-bar .uk-drop.uk-open').each((_, menu) => void UIkit.drop(menu).hide(false));
 }
 
-// Options that require a session are greyed out (see isLocked in session.js).
-function applySession(options: MenuItem[], isPublic?: boolean): MenuItem[] {
-    return options.map((option): MenuItem => {
-        if (option === '-') return option;
+// What the user has no access to is not shown (see isLocked in session.js), and neither are
+// the submenus and separators that are left with nothing around them.
+function visibleOptions(options: MenuItem[], isPublic?: boolean): MenuItem[] {
+    const visible = options.flatMap((option): MenuItem[] => {
+        if (option === '-') return [option];
         const anyPublic = isPublic || option.isPublic;
-        if (isLocked(option, anyPublic)) return { ...option, disabled: true, options: undefined };
-        return option.options ? { ...option, options: applySession(option.options, anyPublic) } : option;
+        if (isLocked(option, anyPublic)) return [];
+        if (!option.options) return [option];
+        const inner = visibleOptions(option.options, anyPublic);
+        return inner.length ? [{ ...option, options: inner }] : [];
+    });
+    return visible.filter((option, i) => option !== '-'
+        || (i > 0 && visible[i - 1] !== '-' && visible.slice(i + 1).some(next => next !== '-')));
+}
+
+// The same for the menus of the bar: one without options disappears.
+function visibleMenus(menus: Menu[]): Menu[] {
+    return menus.flatMap((menu): Menu[] => {
+        if ((menu.permission || menu.requiresSession) && isLocked(menu)) return [];
+        if (!menu.options) return [menu];
+        const options = visibleOptions(menu.options, menu.isPublic);
+        return options.length ? [{ ...menu, options }] : [];
     });
 }
 
 function createMenu(selector: string, menus: Menu[], fallbackAction?: (option?: any) => unknown) {
-    menus = menus.map(m => m.options ? { ...m, options: applySession(m.options, m.isPublic) } : m);
+    menus = visibleMenus(menus);
     const $bar = $(selector).addClass('uk-navbar');   // a single row from the start
 
     function execute(option: MenuOption | Menu) {
