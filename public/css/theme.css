@@ -1,0 +1,259 @@
+/* Look: visual details live here. Layout and behaviour are in styles.css. */
+/* System colors (menu Ver > Color) */
+:root,
+[data-theme="blue"]    { --accent: #1e87f0; --accent-dark: #0b63c9; --accent-light: #3da0ff; --accent-soft: #e5f3ff; --accent-selected: #cce8ff; }
+[data-theme="green"]   { --accent: #12905a; --accent-dark: #0a6b41; --accent-light: #2cb477; --accent-soft: #e3f6ec; --accent-selected: #c3ecd6; }
+[data-theme="violet"] { --accent: #7248e8; --accent-dark: #5530c2; --accent-light: #9570ff; --accent-soft: #f0eaff; --accent-selected: #ded1ff; }
+[data-theme="graphite"] { --accent: #4a5568; --accent-dark: #2d3748; --accent-light: #718096; --accent-soft: #edf0f4; --accent-selected: #d9dfe8; }
+
+:root {
+    --radius: 8px;
+    --shadow: 0 2px 6px rgba(10, 20, 50, .18), 0 12px 32px rgba(10, 20, 50, .28);
+}
+
+/* ---------- Title bar ---------- */
+.main-bar,
+.mdi-titlebar {
+    background-image: linear-gradient(90deg, var(--accent-dark), var(--accent) 55%, var(--accent-light));
+}
+
+.main-bar .app-icon {
+    margin: -3px 6px 0 0;
+    vertical-align: middle;
+}
+
+/* ---------- Menu ---------- */
+.menu-bar,
+.mobile-bar {
+    background: rgba(255, 255, 255, .96);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+    position: relative;
+    z-index: 2;
+}
+
+.menu-bar .uk-navbar-nav > li > a {
+    height: 24px;
+    min-height: 24px;
+    line-height: 24px;
+    margin: 2px 1px;
+    border-radius: 5px;
+}
+
+.menu-bar .uk-drop {
+    --uk-position-offset: 3px;   /* offsets the title's margin: stays attached to the bar */
+    border-radius: 0 0 var(--radius) var(--radius);
+    box-shadow: 0 10px 28px rgba(10, 20, 50, .22);
+    padding: 4px;
+}
+
+.menu-bar .uk-dropdown {
+    --uk-position-offset: 0px;
+    border-radius: var(--radius);
+}
+
+.menu-bar .uk-navbar-dropdown-nav > li > a {
+    border-radius: 4px;
+}
+
+.menu-bar .uk-navbar-dropdown-nav .item-icon {
+    color: var(--accent-dark);
+}
+
+.menu-bar .uk-navbar-dropdown-nav .uk-disabled .item-icon {
+    color: inherit;
+}
+
+/* The user, with the icon in a circle */
+.menu-bar .uk-navbar-right > ul > li > a > .uk-icon {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 20px;
+    height: 20px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+}
+
+/* ---------- "Iniciar sesión" button ---------- */
+.menu-bar .uk-navbar-nav > li > a.session-button,
+.mobile-bar .uk-button.session-button {
+    padding: 0 14px;
+    border-radius: 12px;
+    background: linear-gradient(#ffa726, #ef6c00);
+    color: #fff;
+    font-weight: 700;
+}
+
+.menu-bar .uk-navbar-nav > li > a.session-button:hover,
+.menu-bar .uk-navbar-nav > li > a.session-button:focus {
+    background: linear-gradient(#fb8c00, #d84f00);
+}
+
+.menu-bar .uk-navbar-right > ul > li > a.session-button > .uk-icon {
+    width: auto;
+    background: none;
+}
+
+.mobile-bar .uk-button.session-button {
+    min-height: 32px;
+    line-height: 32px;
+    border-radius: 16px;
+    font-size: 14px;
+}
+
+/* ---------- Windows ---------- */
+.mdi-title {
+    font-weight: 700;
+}
+
+.mdi {
+    border-radius: var(--radius);
+    border-color: rgba(10, 30, 70, .25);
+    box-shadow: var(--shadow);
+}
+
+.mdi-titlebar {
+    border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+}
+
+.window .uk-modal-footer {
+    background: #f5f7fa;
+    border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+}
+
+.mdi:not(.active) {
+    box-shadow: 0 2px 10px rgba(10, 20, 50, .22);
+}
+
+.mdi.maximized:not(.minimized),
+.mdi.maximized:not(.minimized) .mdi-titlebar,
+.mdi.maximized:not(.minimized) .uk-modal-footer {
+    border-radius: 0;
+}
+
+.mdi.minimized .mdi-titlebar {
+    border-radius: calc(var(--radius) - 1px);
+}
+
+.mdi-titlebar .mdi-close {
+    border-radius: 0 calc(var(--radius) - 1px) 0 0;
+}
+
+.window .uk-form-label {
+    color: #44536b;
+}
+
+.window .uk-input {
+    border-radius: 5px;
+}
+
+.window .uk-input:focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.window .uk-button {
+    min-width: 92px;
+    border-radius: 5px;
+    text-transform: none;
+    font-size: 13px;
+}
+
+.window .uk-button-primary {
+    background-image: linear-gradient(var(--accent), var(--accent-dark));
+}
+
+/* ---------- Messages ---------- */
+.swal2-container .swal2-popup {
+    width: 26em;
+    border-radius: 14px;
+    font-size: 14px;
+    box-shadow: var(--shadow);
+}
+
+.swal2-container .swal2-styled {
+    min-width: 100px;
+    border-radius: 6px;
+}
+
+/* ---------- Status bar ---------- */
+.status-bar {
+    background: rgba(255, 255, 255, .94);
+    color: #44536b;
+}
+
+.status-bar .uk-icon {
+    margin-right: 5px;
+    color: var(--accent-dark);
+    margin-top: -3px;
+    vertical-align: middle;
+}
+
+/* ---------- Desktop icons ---------- */
+.desktop-icon {
+    border-radius: var(--radius);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .9);
+}
+
+.desktop-icon > .uk-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, var(--accent-light), var(--accent-dark));
+    box-shadow: 0 4px 10px rgba(0, 0, 0, .35);
+}
+
+.desktop-icon:hover:enabled,
+.desktop-icon:focus-visible {
+    background: rgba(255, 255, 255, .14);
+    border-color: rgba(255, 255, 255, .25);
+}
+
+.desktop-icon:hover:enabled > .uk-icon {
+    transform: translateY(-2px);
+}
+
+.desktop-icon:disabled {
+    opacity: .45;
+}
+
+.desktop-icon:disabled > .uk-icon {
+    filter: grayscale(1);
+}
+
+/* ---------- Tables and notifications ---------- */
+.window .uk-table th {
+    color: #44536b;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: none;
+}
+
+.window .uk-progress {
+    height: 10px;
+}
+
+.uk-notification-message {
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    font-size: 14px;
+}
+
+.window .uk-tab > * > a {
+    text-transform: none;
+    font-size: 13px;
+}
+
+/* UIkit's blue is fixed: replaced with the chosen color */
+.uk-background-primary { background-color: var(--accent); }
+.uk-button-primary { background-color: var(--accent); }
+.uk-button-primary:hover { background-color: var(--accent-dark); }
+.uk-tab > .uk-active > a { border-color: var(--accent); }
+.uk-input:focus, .uk-select:focus, .uk-textarea:focus { border-color: var(--accent); }
+.uk-checkbox:checked, .uk-checkbox:checked:focus { background-color: var(--accent); }
+.uk-progress::-webkit-progress-value { background-color: var(--accent); }
+.uk-progress::-moz-progress-bar { background-color: var(--accent); }

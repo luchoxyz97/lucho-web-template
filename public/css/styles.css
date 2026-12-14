@@ -1,0 +1,493 @@
+/* Only adjustments on top of UIkit: system font and desktop sizes. */
+:root {
+    --app-font: "Segoe UI", system-ui, sans-serif;
+    --bar-height: 30px;   /* title bar of the application and of the windows */
+}
+
+body,
+button,
+input,
+.swal2-container .swal2-popup,
+.swal2-popup .swal2-title {
+    font-family: var(--app-font);
+}
+
+body {
+    background-color: #000;
+    font-size: 13px;
+}
+
+.main-container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;       /* on phones it discounts the browser bar */
+    overflow: hidden;
+    background-image: url('../img/banner.webp');
+}
+
+.main-bar {
+    color: #fff;
+    padding: 0 8px;
+    font-size: 13px;
+    line-height: var(--bar-height);
+    cursor: default;
+    user-select: none;
+}
+
+/* ---------- Menu bar, light Windows style ---------- */
+.menu-bar,
+.mobile-bar {
+    background: #fff;
+    border-bottom: 1px solid #d6d6d6;
+    user-select: none;
+}
+
+.menu-bar .uk-navbar-nav {
+    gap: 0;
+}
+
+.menu-bar .uk-navbar-nav > li > a {
+    min-height: 28px;
+    padding: 0 8px;
+    font-family: var(--app-font);
+    font-size: 14px;
+    text-transform: none;
+    color: #1f1f1f;
+    cursor: default;
+}
+
+.menu-bar .uk-navbar-nav > li > a:hover,
+.menu-bar .uk-navbar-nav > li > a:focus,
+.menu-bar .uk-navbar-nav > li > a[aria-expanded="true"] {
+    background: var(--accent-soft);
+    outline: none;
+}
+
+/* Underlined letters: only while using the keyboard */
+.menu-bar u {
+    text-decoration: none;
+}
+
+.menu-bar .show-mnemonics u {
+    text-decoration: underline;
+}
+
+.menu-bar .uk-drop {
+    /* Attached to the bar and aligned with its title, without UIkit's margins */
+    --uk-position-offset: 0px;
+    --uk-position-shift-offset: 0px;
+    --uk-position-viewport-offset: 0px;
+    width: 250px;
+    padding: 2px;
+    background: #fff;
+    border: 1px solid #c4c4c4;
+    box-shadow: 2px 3px 8px rgba(0, 0, 0, .18);
+    font-size: 14px;
+}
+
+.menu-bar .uk-navbar-dropdown-nav > li > a {
+    display: flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 0 12px 0 6px;
+    color: #1f1f1f;
+    white-space: nowrap;
+    cursor: default;
+    outline: none;
+}
+
+.menu-bar .uk-navbar-dropdown-nav > li > a:hover,
+.menu-bar .uk-navbar-dropdown-nav > li > a:focus {
+    background: var(--accent-selected);
+}
+
+.menu-bar .uk-navbar-dropdown-nav > li.uk-disabled > a {
+    background: none;
+    color: #9a9a9a;
+}
+
+.menu-bar .uk-nav-divider {
+    margin: 2px 0 2px 28px;
+}
+
+.menu-bar .item-icon {
+    display: inline-flex;
+    justify-content: center;
+    width: 16px;
+    margin-right: 6px;
+}
+
+.menu-bar .shortcut {
+    padding-left: 32px;
+}
+
+.window .uk-table td {
+    padding: 4px 8px;
+    font-size: 13px;
+}
+
+/* ---------- Desktop and MDI windows ---------- */
+.desktop {
+    position: relative;
+    z-index: 1;           /* menus always stay above the windows */
+    flex: 1;
+    min-height: 0;
+    margin-bottom: 24px;  /* height of the status bar */
+    overflow: hidden;
+}
+
+.mdi {
+    position: absolute;
+    box-sizing: border-box;   /* width and height include the border */
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+    max-height: 100%;
+    background: #fff;
+    border: 1px solid #b5b5b5;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
+
+.mdi.maximized {
+    inset: 0;             /* wins over the position and size it had */
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: 0;
+}
+
+/* Resize zones: thin edges and slightly larger corners */
+.mdi-edge {
+    position: absolute;
+    z-index: 2;
+    touch-action: none;
+}
+
+.edge-n, .edge-s { left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.edge-e, .edge-w { top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
+.edge-ne, .edge-nw, .edge-se, .edge-sw { width: 12px; height: 12px; }
+.edge-n, .edge-ne, .edge-nw { top: -3px; }
+.edge-s, .edge-se, .edge-sw { bottom: -3px; }
+.edge-e, .edge-ne, .edge-se { right: -3px; }
+.edge-w, .edge-nw, .edge-sw { left: -3px; }
+.edge-ne, .edge-sw { cursor: nesw-resize; }
+.edge-nw, .edge-se { cursor: nwse-resize; }
+
+.mdi.maximized .mdi-edge {
+    display: none;
+}
+
+.mdi-titlebar {
+    display: flex;
+    flex: none;
+    height: var(--bar-height);
+    padding-left: 10px;
+    color: #fff;
+    line-height: var(--bar-height);
+    cursor: default;
+    user-select: none;
+    touch-action: none;
+}
+
+.mdi-icon {
+    display: flex;
+    align-items: center;
+    margin-right: 7px;
+}
+
+.mdi-title {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.mdi-titlebar button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+}
+
+.mdi-titlebar button:hover {
+    background: rgba(255, 255, 255, .2);
+}
+
+.mdi-titlebar .mdi-close:hover {
+    background: #e81123;
+}
+
+/* An inactive window looks dimmed, as in Windows */
+.mdi:not(.active) .mdi-titlebar {
+    background: color-mix(in srgb, var(--accent) 30%, #aab6c2) !important;
+}
+
+.mdi form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.mdi .uk-modal-body {
+    flex: 1;
+    overflow: auto;
+}
+
+/* Minimized: only the title bar remains, at the bottom. Restoring returns it to where it was. */
+.mdi.minimized {
+    left: var(--min-x) !important;
+    top: auto !important;
+    bottom: calc(var(--min-row) * (var(--bar-height) + 4px));
+    width: var(--min-width) !important;
+    height: calc(var(--bar-height) + 2px) !important;
+    border: 1px solid #b5b5b5;
+    /* Always at hand, even with a maximized window */
+    z-index: 100000 !important;
+}
+
+.mdi.minimized form,
+.mdi.minimized .mdi-edge {
+    display: none !important;
+}
+
+.mdi.minimized .mdi-titlebar button {
+    width: 30px;
+}
+
+/* ---------- Status bar ---------- */
+.status-bar {
+    /* Stays visible with a window open too */
+    z-index: 1020;
+    padding: 0 8px;
+    background: #f3f3f3;
+    border-top: 1px solid #d6d6d6;
+    color: #1f1f1f;
+    font-size: 12px;
+    line-height: 23px;
+    white-space: nowrap;
+    cursor: default;
+    user-select: none;
+}
+
+/* ---------- Phones ---------- */
+.mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+}
+
+.mobile-bar .uk-button {
+    min-height: 44px;
+    text-transform: none;
+    font-size: 16px;
+}
+
+#mobile-menu .uk-offcanvas-bar {
+    background: #fff;
+    color: #1f1f1f;
+}
+
+#mobile-menu .uk-nav a,
+#mobile-menu .uk-offcanvas-close,
+#mobile-menu .uk-nav-header {
+    color: #1f1f1f;
+}
+
+#mobile-menu .uk-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 16px;
+}
+
+#mobile-menu .uk-nav-parent-icon {
+    margin-left: auto;
+}
+
+#mobile-menu .uk-nav .uk-disabled a {
+    color: #9a9a9a;
+}
+
+#mobile-menu .item-icon {
+    width: 20px;
+    margin-right: 10px;
+}
+
+@media (max-width: 639px) {
+    /* No room on a phone: maximizable windows are always maximized */
+    .desktop {
+        margin-bottom: 0;
+    }
+
+    .mdi:where(:not(.fixed)) {
+        inset: 0;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        border: 0;
+    }
+
+    .mdi:not(.minimized) .mdi-maximize,
+    .mdi-edge {
+        display: none !important;
+    }
+
+    :root {
+        --bar-height: 44px;
+    }
+
+    body {
+        font-size: 16px;
+    }
+
+    /* The whole banner, without cropping its text */
+    .main-container {
+        background-color: #13163f;
+        background-size: contain;
+    }
+
+    /* 16px keeps the phone from zooming when a field is touched */
+    .window .uk-input {
+        height: 40px;
+        font-size: 16px;
+    }
+}
+
+/* ---------- Window content ---------- */
+.window .uk-modal-body {
+    padding: 14px;
+}
+
+.window .uk-modal-footer {
+    padding: 10px 14px;
+}
+
+/* ---------- Login ---------- */
+.login {
+    gap: 18px;
+}
+
+.login img {
+    flex: none;
+}
+
+@media (max-width: 479px) {
+    /* On narrow screens the image goes above the fields */
+    .login {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .login > div {
+        align-self: stretch;
+    }
+}
+
+/* ---------- Desktop icons ---------- */
+.desktop-icons {
+    position: absolute;
+    inset: 10px;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+    pointer-events: none;   /* the gap between icons covers nothing */
+}
+
+.desktop-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 92px;
+    padding: 8px 4px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.25;
+    pointer-events: auto;
+    user-select: none;
+}
+
+/* ---------- Grids, lists and charts that fill the window ---------- */
+.mdi.fill-body .uk-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+}
+
+.chart-table {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.chart-selectors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+}
+
+.chart-selectors label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chart-selectors .uk-select:not([multiple]):not([size]) {
+    width: auto;
+    min-width: 90px;
+    padding-right: 30px;   /* room for the little arrow */
+}
+
+.chart {
+    flex: 1;
+    min-height: 130px;
+}
+
+.chart[hidden],
+.chart-table[hidden] {
+    display: none;
+}
+
+/* Notifications do not cover the status bar */
+.uk-notification-bottom-right {
+    bottom: 32px;
+}
+
+/* Tabs: all take the same space, so the window keeps its height when switching */
+.window .uk-switcher.fixed-tabs {
+    display: grid;
+}
+
+.window .uk-switcher.fixed-tabs > li {
+    grid-area: 1 / 1;
+    display: block !important;
+    visibility: hidden;
+}
+
+.window .uk-switcher.fixed-tabs > li.uk-active {
+    visibility: visible;
+}
+
+@media (max-width: 639px) {
+    /* On a phone the icons go in rows, like a home screen */
+    .desktop-icons {
+        flex-direction: row;
+        align-content: flex-start;
+        align-items: flex-start;
+        justify-content: space-around;
+    }
+}

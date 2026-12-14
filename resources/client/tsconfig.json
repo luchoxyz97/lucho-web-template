@@ -1,0 +1,16 @@
+{
+  // Browser code. There are no modules or bundler: each .ts becomes a .js in public/js,
+  // loaded with its own <script> tag, and everything declared at the top level is global.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "preserve",
+    "moduleDetection": "legacy",
+    "strict": true,
+    "types": ["jquery", "uikit"],
+    "rootDir": ".",
+    "outDir": "../../public/js",
+    "noEmitOnError": true
+  },
+  "include": ["./**/*.ts"]
+}

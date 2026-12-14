@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Sistema</title>
+    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+
+    <link rel="stylesheet" href="/css/uikit.min.css">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+
+    <div class="main-container uk-background-cover uk-background-center-center">
+        <div class="main-bar uk-background-primary uk-flex uk-flex-between uk-flex-middle">
+            <span><span class="app-icon" uk-icon="icon: thumbnails; ratio: .8"></span><b data-app-name></b></span>
+            <b><time id="clock"></time></b>
+        </div>
+
+        <!-- Desktop menu -->
+        <nav class="uk-navbar-container menu-bar uk-visible@s">
+            <div id="menu" uk-navbar="mode: click; delay-show: 0; duration: 0; offset: 0"></div>
+        </nav>
+
+        <!-- Menu button for phones -->
+        <nav class="mobile-bar uk-hidden@s">
+            <button class="uk-button uk-button-text" type="button" uk-toggle="target: #mobile-menu">
+                <span uk-icon="menu"></span> Menú
+            </button>
+        </nav>
+
+        <!-- Windows live here -->
+        <div id="desktop" class="desktop"></div>
+    </div>
+
+    <!-- Status bar -->
+    <footer class="status-bar uk-position-fixed uk-position-bottom uk-flex uk-flex-between uk-visible@s">
+        <span><span uk-icon="icon: info; ratio: .7"></span><span id="status-text"></span></span>
+        <span>Alt: menú &middot; F1: ayuda</span>
+    </footer>
+
+    <div id="mobile-menu" uk-offcanvas="overlay: true">
+        <div class="uk-offcanvas-bar">
+            <button class="uk-offcanvas-close" type="button" uk-close></button>
+        </div>
+    </div>
+
+    <!-- Libraries -->
+    <script src="/vendor/jquery.min.js"></script>
+    <script src="/vendor/uikit.min.js"></script>
+    <script src="/vendor/uikit-icons.min.js"></script>
+    <script src="/vendor/sweetalert2.all.min.js"></script>
+    <script src="/vendor/echarts.min.js"></script>   <!-- only for charts -->
+
+    <!-- Core: no need to touch it -->
+    <script src="/js/config.js"></script>
+    <script src="/js/core/util.js"></script>
+    <script src="/js/core/theme.js"></script>
+    <script src="/js/core/session.js"></script>
+    <script src="/js/core/messages.js"></script>
+    <script src="/js/core/drag.js"></script>
+    <script src="/js/core/window-form.js"></script>
+    <script src="/js/core/resize.js"></script>
+    <script src="/js/ui/core.js"></script>
+    <script src="/js/ui/data-source.js"></script>
+    <script src="/js/ui/operators.js"></script>
+    <script src="/js/ui/button.js"></script>
+    <script src="/js/ui/dropdown.js"></script>
+    <script src="/js/ui/pager.js"></script>
+    <script src="/js/ui/list-view.js"></script>
+    <script src="/js/ui/grid.js"></script>
+    <script src="/js/ui/filter.js"></script>
+    <script src="/js/core/mdi.js"></script>
+    <script src="/js/core/fields.js"></script>
+    <script src="/js/core/window-types.js"></script>
+    <script src="/js/core/shortcuts.js"></script>
+    <script src="/js/core/menu.js"></script>
+    <script src="/js/core/menu-keyboard.js"></script>
+    <script src="/js/core/menu-mobile.js"></script>
+    <script src="/js/core/desktop-icons.js"></script>
+    <script src="/js/core/title-bar.js"></script>
+
+    <!-- Common screens -->
+    <script src="/js/screens/login.js"></script>
+    <script src="/js/screens/logout.js"></script>
+    <script src="/js/screens/about.js"></script>
+    <script src="/js/screens/key-help.js"></script>
+
+    <!-- Your code -->
+    <script src="/js/base.js"></script>
+    <script src="/js/core/status-bar.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+node_modules
+build
+tmp
+.env
+.env.*.local
+.adonisjs
+
+# Generated from resources/client
+public/js
+
+.vscode
+.idea
+.DS_Store

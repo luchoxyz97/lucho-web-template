@@ -1,0 +1,9 @@
+{
+  "extends": "@adonisjs/tsconfig/tsconfig.app.json",
+  "compilerOptions": {
+    "rootDir": "./",
+    "outDir": "./build"
+  },
+  // The browser code has its own tsconfig
+  "exclude": ["resources/client", "public", "build", "node_modules"]
+}

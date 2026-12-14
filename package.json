@@ -1,0 +1,75 @@
+{
+  "name": "lucho-web-template",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node bin/server.js",
+    "build": "npm run build:client && node ace build",
+    "build:client": "node -e \"fs.rmSync('public/js',{recursive:true,force:true})\" && tsc -p resources/client",
+    "dev": "npm run build:client && concurrently -k -n server,client \"node ace serve --hmr\" \"tsc -p resources/client --watch --preserveWatchOutput\"",
+    "test": "npm run build:client && node ace test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit && tsc -p resources/client --noEmit"
+  },
+  "imports": {
+    "#controllers/*": "./app/controllers/*.js",
+    "#exceptions/*": "./app/exceptions/*.js",
+    "#middleware/*": "./app/middleware/*.js",
+    "#generated/*": "./.adonisjs/server/*.js",
+    "#models/*": "./app/models/*.js",
+    "#services/*": "./app/services/*.js",
+    "#validators/*": "./app/validators/*.js",
+    "#tests/*": "./tests/*.js",
+    "#start/*": "./start/*.js",
+    "#config/*": "./config/*.js"
+  },
+  "hotHook": {
+    "boundaries": [
+      "./app/controllers/**/*.ts",
+      "./app/middleware/*.ts"
+    ]
+  },
+  "allowScripts": {
+    "@swc/core": true,
+    "esbuild": true,
+    "fsevents": true
+  },
+  "prettier": "@adonisjs/prettier-config",
+  "dependencies": {
+    "@adonisjs/bodyparser": "^11.1.1",
+    "@adonisjs/core": "^7.7.2",
+    "@adonisjs/http-server": "^9.4.1",
+    "@adonisjs/static": "^2.0.2",
+    "edge.js": "^6.5.3",
+    "reflect-metadata": "^0.2.2"
+  },
+  "devDependencies": {
+    "@adonisjs/assembler": "^8.6.2",
+    "@adonisjs/eslint-config": "^3.1.0",
+    "@adonisjs/prettier-config": "^1.5.0",
+    "@adonisjs/tsconfig": "^2.0.0",
+    "@japa/assert": "^4.2.0",
+    "@japa/plugin-adonisjs": "^5.2.0",
+    "@japa/runner": "^5.4.0",
+    "@poppinss/ts-exec": "^1.5.2",
+    "@types/jquery": "^4.0.1",
+    "@types/node": "^26.6.12",
+    "@types/uikit": "^3.23.5",
+    "concurrently": "^10.1.0",
+    "echarts": "^6.1.0",
+    "eslint": "^10.17.0",
+    "hot-hook": "^1.1.0",
+    "jquery": "^4.0.0",
+    "pino-pretty": "^13.2.0",
+    "prettier": "^3.10.2",
+    "sweetalert2": "^11.26.27",
+    "typescript": "^6.0.3",
+    "youch": "^4.1.1"
+  }
+}
