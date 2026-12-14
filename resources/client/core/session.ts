@@ -1,20 +1,19 @@
-// Sample session, kept in the browser while the tab is open.
-// This is not real security: a server has to enforce that.
-const session = {
-    user: sessionStorage.getItem('user') || '',
-};
+// The session lives in the server, which writes the name of the user in the view.
+// Greying options out protects nothing: the server has to check every request.
+const session = (() => {
+    const data = JSON.parse(document.body.dataset.session || '{}');
+    return {
+        user: (data.name || '') as string,
+        permissions: new Set<string>(data.permissions),
+        mustChangePassword: !!data.mustChangePassword,
+    };
+})();
 
-function login(user: string) {
-    sessionStorage.setItem('user', user);
-    location.reload();
-}
+// Does the user have this permission? ("users.edit", for example)
+const can = (permission: string) => !session.mustChangePassword && session.permissions.has(permission);
 
-function logout() {
-    sessionStorage.removeItem('user');
-    location.reload();
-}
-
-// Is this option (menu or desktop icon) greyed out because there is no session?
+// Is this option (menu, desktop icon or button) greyed out for lack of session or permission?
 function isLocked(option: Lockable, isPublic = option.isPublic) {
+    if (option.permission && !can(option.permission)) return true;
     return !session.user && (!!option.requiresSession || (config.requireLogin && !isPublic));
 }

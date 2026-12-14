@@ -117,11 +117,12 @@ function wizardWindow({ steps, onFinish, ...options }: WindowOptions & {
 //   gridWindow({ title, columns, rows: [...]  (or dataSource: new DataSource(...)),
 //                onChoose: row => ..., filterable: true });     // pageable: false removes the pager
 // Columns are those of the grid component (see ui/grid.js).
+// "toolbar" adds buttons above the grid: { text, icon, permission, needsRow, isDefault, action: row => ... }.
 function gridWindow({ columns, rows, dataSource, onChoose, filterable = false, pageable = true,
-    columnMenu = false, sortable = true, resizable = true, ...options }: WindowOptions & {
+    columnMenu = false, sortable = true, resizable = true, toolbar = [], ...options }: WindowOptions & {
         columns: Column[]; rows?: Row[]; dataSource?: DataSource; onChoose?: (row: Row) => unknown;
         filterable?: boolean | 'row'; pageable?: boolean; columnMenu?: boolean;
-        sortable?: boolean | 'multiple'; resizable?: boolean;
+        sortable?: boolean | 'multiple'; resizable?: boolean; toolbar?: ToolbarButton[];
     }): MdiWindow {
     const win = openWindow({
         icon: 'table',
@@ -131,7 +132,12 @@ function gridWindow({ columns, rows, dataSource, onChoose, filterable = false, p
         unique: true,
         okText: 'Elegir',
         ...options,
-        content: '<div class="fill"></div>',
+        content: `${toolbar.length ? `<div class="toolbar">${toolbar.map((button, i) => `
+            <button type="button" class="uk-button uk-button-default uk-button-small" data-button="${i}"
+                ${isLocked(button) ? 'disabled' : ''}>
+                ${button.icon ? `<span uk-icon="icon: ${button.icon}; ratio: .8"></span>` : ''}
+                ${escapeHtml(button.text)}
+            </button>`).join('')}</div>` : ''}<div class="fill"></div>`,
         onAccept: onChoose && (() => {
             const row = grid.selectedItem();
             return row ? onChoose(row) : false;
@@ -140,12 +146,23 @@ function gridWindow({ columns, rows, dataSource, onChoose, filterable = false, p
     if (!win.isNew) return win;
     win.$el.addClass('fill-body');
 
+    const defaultButton = toolbar.find(button => button.isDefault && !isLocked(button));
+    function run(button: ToolbarButton) {
+        const row = grid.selectedItem();
+        if (button.needsRow && !row) Message.notify('Elija un registro de la lista', 'info');
+        else button.action(row!);
+    }
+
     const $box = win.$el.find('.fill').uiGrid({
         columns, filterable, pageable, columnMenu, sortable, resizable,
         dataSource: dataSource ?? new DataSource({ data: rows, pageSize: pageable ? 20 : 0 }),
-        onChoose: onChoose && (() => win.$el.find('form')[0]!.requestSubmit()),
+        onChoose: onChoose ? () => win.$el.find('form')[0]!.requestSubmit()
+            : defaultButton && (() => run(defaultButton)),
     });
     const grid: UiGrid = $box.data('ui');
+    win.$el.find('[data-button]').on('click', function () {
+        run(toolbar[Number(this.dataset.button)]!);
+    });
     grid.focus();
     return win;
 }

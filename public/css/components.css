@@ -655,3 +655,20 @@
         display: none;
     }
 }
+
+/* ---------- Buttons above a grid ---------- */
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* ---------- Permissions of a role ---------- */
+.permissions td,
+.permissions th:not(:first-child) {
+    text-align: center;
+}
+
+.permissions td:first-child {
+    text-align: left;
+}

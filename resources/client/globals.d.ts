@@ -39,6 +39,7 @@ interface MdiWindow {
 interface Lockable {
     isPublic?: boolean
     requiresSession?: boolean
+    permission?: string        // greyed out without it (see app/services/permissions.ts)
 }
 
 interface MenuOption extends Lockable {
@@ -77,8 +78,18 @@ interface Field {
     icon?: string
     required?: boolean
     options?: (string | { value: string | number; text: string })[]
+    autocomplete?: string      // for passwords: 'new-password' when choosing one
     width?: string
     component?: DropdownOptions
+}
+
+// A button above the grid of gridWindow.
+interface ToolbarButton extends Lockable {
+    text: string
+    icon?: string
+    needsRow?: boolean         // acts on the selected row
+    isDefault?: boolean        // also run by double click and Enter
+    action: (row: Row) => unknown
 }
 
 // ---------- Data ----------

@@ -5,25 +5,27 @@ The server is [AdonisJS 7](https://docs.adonisjs.com) (MVC, TypeScript): **one v
 controllers are APIs that return JSON. The browser side is jQuery 4, UIkit, SweetAlert2 and ECharts, with our
 own code in TypeScript. No Angular, React or Vue, and no bundler.
 
-It comes empty: one menu and a sample login. There is no database yet.
+It comes with the login and the management of users, roles and permissions, on PostgreSQL. Everything else is yours to add.
 
 Code, file names and comments are in English. The texts the user sees are in Spanish.
 
 ## Running it
 
-Needs Node.js 24 or newer.
+Needs Node.js 24 or newer and PostgreSQL. Create an empty database and a user that owns it.
 
 ```bash
 npm install
 cp .env.example .env
-node ace generate:key
+node ace generate:key    # and fill in the DB_* values in .env
+node ace migration:run   # creates the tables ("users" only if it does not exist)
+node ace user:create     # your first user: answer "yes" to "Administrator?"
 npm run dev              # http://localhost:3333
 ```
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Server and client compiler, both reloading on changes (refresh the browser) |
-| `npm test` | Tests |
+| `npm test` | Tests. They use the database of `.env` and undo what they write |
 | `npm run typecheck` | Type errors, server and client |
 | `npm run lint` | Server code style |
 | `npm run build` | Production version in `build/` |
@@ -35,21 +37,26 @@ To run the production version: `cd build && npm ci --omit=dev`, set the environm
 
 ```
 app/controllers/        controllers (home_controller.ts serves the view)
+app/models/             database tables (Lucid)
+app/services/           logic (login_service.ts)
+app/validators/         input validation
+commands/               console commands (user:create, user:admin)
+database/migrations/    database changes
 start/routes.ts         routes
 resources/views/app.edge   the only view
 resources/client/       browser code, in TypeScript
     config.ts           system name and options
     core/               the engine: menu, windows, messages (no need to touch it)
     ui/                 the components
-    screens/            login, logout, about, keyboard help
+    screens/            login, logout, users, roles, password, about, keyboard help
     base.ts             your code
     globals.d.ts        types shared by the client
 public/                 css, img, vendor (libraries) and js (generated: do not edit, not in git)
 tests/                  tests
 ```
 
-Coming from ASP.NET MVC: the `.edge` view is the `.cshtml`, `start/routes.ts` is `RouteConfig`, and `public/`
-is `Content/` and `Scripts/`.
+Coming from ASP.NET MVC: the `.edge` view is the `.cshtml`, `start/routes.ts` is `RouteConfig`, `public/`
+is `Content/` and `Scripts/`, and Lucid does the job of Entity Framework.
 
 ### Client code: no modules
 
@@ -107,13 +114,18 @@ export default class CustomersController {
 In `start/routes.ts` (the `controllers` list updates itself while `npm run dev` is running):
 
 ```ts
-router.get('/api/customers', [controllers.Customers, 'index'])
-router.post('/api/customers', [controllers.Customers, 'store'])
+router.get('/api/customers', [controllers.Customers, 'index']).use(middleware.auth())
+router.post('/api/customers', [controllers.Customers, 'store']).use(middleware.auth())
 ```
 
-Before publishing anything that writes data, add authentication and CSRF protection
-(`@adonisjs/auth` and `@adonisjs/shield`): neither is installed yet. A new folder in `public/` also has to be
-listed in `config/static.ts`.
+`middleware.auth()` is the `[Authorize]`: without a session the API answers 401. **Add it to every API that
+is not public.** To also ask for a permission, see "Roles and permissions".
+
+Call the APIs with `api.get` and `api.send` (they show the reason when the server rejects something), or with
+`$.ajax`, `$.get` and `$.post`. All of them send the CSRF token, which every `POST`, `PUT`, `PATCH`
+and `DELETE` needs, and report an expired session (`core/ajax.ts`). `fetch` does neither.
+
+A new folder in `public/` also has to be listed in `config/static.ts`.
 
 ## 2. Menu
 
@@ -141,6 +153,7 @@ createMenu('#menu', [
 | `options` | Submenu |
 | `disabled` | Shown greyed out |
 | `requiresSession` | Greyed out while there is no session |
+| `permission` | Greyed out without that permission, for example `'users.view'` |
 | `isPublic` | Available even when login is required (on an option or a menu) |
 
 Two things to watch when choosing shortcuts: the browser keeps some for itself (`Ctrl+N`, `Ctrl+T`, `Ctrl+W`), and if a menu uses the letter `N`, `Alt+N` opens the menu instead of running the shortcut.
@@ -473,7 +486,32 @@ It answers:
 
 `total` is the count matching the filters, not that of the page. If your server uses other names, adapt them with `params` and `transform`. On the server, validate field names and operators before building an SQL query: they come from the browser.
 
-The server side of this (reading those parameters and querying the database) is not written yet.
+That is done by `paginate` (`app/services/data_source.ts`). You list the fields that can be sorted and filtered,
+and everything else is rejected:
+
+```ts
+async index({ request }: HttpContext) {
+  const { rows, total } = await paginate(Customer.query(), request.qs(), {
+    name: { column: 'name', search: true },
+    created: { column: 'created_at', type: 'date' },
+  }, 'name')
+  return { data: rows, total }
+}
+```
+
+The search box and text filters ignore case and accents. A page has at most 200 records.
+
+### Toolbar
+
+`gridWindow` accepts `toolbar`: buttons above the grid that act on the selected row. The one with `isDefault`
+also runs on double click and `Enter`. See `resources/client/screens/users.ts`.
+
+```js
+toolbar: [
+    { text: 'Nuevo', icon: 'plus', permission: 'customers.create', action: () => customerForm(null) },
+    { text: 'Editar', icon: 'pencil', needsRow: true, isDefault: true, action: row => customerForm(row) },
+],
+```
 
 ## 7. Login
 
@@ -484,11 +522,52 @@ In `resources/client/config.ts`:
 | `false` (default) | Everything works, except what is marked `requiresSession` |
 | `true` | Everything that is not `isPublic` is greyed out, and the login opens at start |
 
-> ⚠️ **The login is a sample: any user with any password gets in.** Replace `authenticate` in `resources/client/screens/login.ts` with a request to your server.
->
-> Greying options out protects nothing: anything running in the browser can be bypassed. The server has to check every data request.
+People log in with their username or email. Only users with status `active` can log in. They are managed in
+**Seguridad > Usuarios**; from the console there are `node ace user:create` and `node ace user:admin <user>`
+(gives the administrator role to an existing user).
 
-The current user is in `session.user`. The session lasts while the tab is open.
+- Five wrong passwords lock the account for 15 minutes (`app/services/login_service.ts`).
+- The session ends after 2 hours without requests or when the browser is closed (`config/session.ts`). It is
+  kept in an encrypted cookie, so there is no way to close other people's sessions from the server; suspending
+  or deleting the user does stop them.
+- Passwords are stored with scrypt. Hashes from another system are not recognised.
+
+Greying options out protects nothing: anything running in the browser can be bypassed. Protect the APIs.
+
+In the browser, `session.user` has the full name of the user, or is empty.
+
+### Password changes
+
+Whoever receives a password from an administrator (new user or reset) has to choose their own before doing
+anything else. To turn that off set `forcePasswordChange: false` in `config/security.ts`; the minimum length is
+there too. Anyone can change their password from the menu with their name.
+
+### Roles and permissions
+
+A user can have several roles and their permissions add up. Roles are edited in **Seguridad > Roles**. The
+**Administrador** role can do everything and cannot be edited. Nobody can grant permissions they do not have,
+nor manage a user who has more than they do, and there is always one active administrator.
+
+To protect a new module:
+
+1. Add it to `app/services/permissions.ts`. It appears by itself in the roles screen.
+
+   ```ts
+   customers: { label: 'Clientes', actions: ['view', 'create', 'edit', 'delete'] },
+   ```
+
+2. Ask for the permission in `start/routes.ts`:
+
+   ```ts
+   router
+     .get('/api/customers', [controllers.Customers, 'index'])
+     .use([middleware.auth(), middleware.can('customers.view')])
+   ```
+
+3. In the client, `permission: 'customers.view'` on the menu option, or `can('customers.view')` in your code.
+   This only greys things out: what protects is step 2.
+
+A change of roles applies at once in the server; the menu of who is logged in updates on reload.
 
 ## 8. Look
 
@@ -506,7 +585,10 @@ For performance there are no decorative animations (windows, menus, messages and
 
 ## Known limits
 
-- The login is a sample and there is no database.
+- No password recovery by email, no MFA, no audit log beyond who created and last changed each user.
+- A password reset does not close the sessions already open (suspending or deleting the user does).
+- There is no limit of login attempts per address, only per account.
+- Set `TZ` in `.env` to your time zone: dates are shown and filtered with it.
 - The grid does not edit cells, group, reorder columns by dragging or export to Excel.
 - There are no equivalents of Kendo's `ComboBox`, `AutoComplete`, `MultiSelect` or `DatePicker`.
 - Tested on Firefox on Linux, with desktop and narrow windows. Still to be tried on Chrome, Edge and a real phone.

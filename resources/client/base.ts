@@ -17,7 +17,12 @@ createMenu('#menu', [
         '-',
         sessionMenuItem(),
     ] },
+    { title: '&Seguridad', options: [
+        { text: '&Usuarios', icon: 'users', help: 'Administra los usuarios', permission: 'users.view', action: usersScreen },
+        { text: '&Roles', icon: 'settings', help: 'Administra los roles y sus permisos', permission: 'roles.view', action: rolesScreen },
+    ] },
     userMenu(),
 ]);
 
 requireLoginIfConfigured();
+requirePasswordChange();

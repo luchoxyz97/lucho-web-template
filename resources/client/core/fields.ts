@@ -37,7 +37,7 @@ function fieldsHtml(fields: Field[], data: FormValues = {}) {
             control = `<textarea class="uk-textarea uk-form-small" rows="3" ${attributes}>${escapeHtml(value)}</textarea>`;
         } else {
             control = `<input class="uk-input uk-form-small" type="${type}" value="${escapeHtml(value)}" ${attributes}
-                ${type === 'password' ? 'autocomplete="current-password"' : ''}>`;
+                ${type === 'password' ? `autocomplete="${field.autocomplete ?? 'current-password'}"` : ''}>`;
             if (icon) control = `<span class="uk-form-icon" uk-icon="icon: ${icon}; ratio: .8"></span>${control}`;
         }
         return `<div ${className}><label class="uk-display-block">${title}

@@ -1,13 +1,12 @@
 // Login: window, menu options and automatic prompt.
 
-// The real validation against the server goes here. For now anyone gets in.
-async function authenticate(username: string, password: string) {
-    return true;
-}
+// Rejected if the server does not accept the credentials.
+const authenticate = (username: string, password: string) =>
+    $.ajax({ url: '/api/session', method: 'POST', dataType: 'json', data: { username, password } });
 
 function showLogin() {
     const fields: Field[] = [
-        { name: 'username', label: 'Usuario', icon: 'user', required: true },
+        { name: 'username', label: 'Usuario o email', icon: 'user', required: true },
         { name: 'password', label: 'Contraseña', type: 'password', icon: 'lock', required: true },
     ];
 
@@ -26,10 +25,15 @@ function showLogin() {
             if (!await validateFields($form, fields)) return false;
 
             const { username, password } = readFields($form, fields);
-            if (await authenticate(username.trim(), password)) login(username.trim());
-            else {
+            try {
+                await authenticate(username.trim(), password);
+                location.reload();
+            } catch (error) {
+                const xhr = error as JQuery.jqXHR;
+                if (xhr.status === 403) return false;   // reported in core/ajax.ts
+
                 const $password = $form.find('[name="password"]').val('');
-                await Message.error('Usuario o contraseña incorrectos', '', { returnFocus: false });
+                await Message.error(xhr.responseJSON?.message || 'No se pudo iniciar sesión', '', { returnFocus: false });
                 $password.trigger('focus');
             }
             return false;   // on success, the page reloads
@@ -45,7 +49,13 @@ const sessionMenuItem = (): MenuOption => session.user
 // What goes on the right of the bar: the user, or the button to log in.
 const userMenu = (): Menu => session.user
     // The name goes without "&", so that no letter gets marked.
-    ? { title: session.user.replaceAll('&', ''), icon: 'user', alignRight: true, options: [sessionMenuItem()] }
+    ? {
+        title: session.user.replaceAll('&', ''), icon: 'user', alignRight: true,
+        options: [
+            { text: 'Cambiar &contraseña...', icon: 'lock', isPublic: true, action: () => changePassword() },
+            sessionMenuItem(),
+        ],
+    }
     : {
         title: '&Iniciar sesión', icon: 'sign-in', alignRight: true, action: showLogin,
         help: config.requireLogin ? 'Debe iniciar sesión' : 'Entra al sistema',
