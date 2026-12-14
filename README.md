@@ -1,176 +1,498 @@
-# Desktop-style web template (AdonisJS + TypeScript)
+# Plantilla web estilo escritorio (AdonisJS + TypeScript)
 
-A single-page application that looks and behaves like a Windows program: title bar, menu, windows, status bar.
-The server is [AdonisJS 7](https://docs.adonisjs.com) (MVC, TypeScript): **one view**, and the rest of the
-controllers are APIs that return JSON. The browser side is jQuery 4, UIkit, SweetAlert2 and ECharts, with our
-own code in TypeScript. No Angular, React or Vue, and no bundler.
+Una aplicación de una sola página que se ve y se maneja como un programa de Windows: barra de título, menú, ventanas y barra de estado. El servidor es [AdonisJS 7](https://docs.adonisjs.com) (MVC en TypeScript): **una sola vista**, y el resto de los controladores son APIs que devuelven JSON. Del lado del navegador hay jQuery 4, UIkit, SweetAlert2 y ECharts, con nuestro código en TypeScript. No usa Angular, React ni Vue, ni empaquetador.
 
-It comes with the login and the management of users, roles and permissions, on PostgreSQL. Everything else is yours to add.
+Trae el login y la administración de usuarios, roles y permisos sobre PostgreSQL. Todo lo demás lo agregás vos.
 
-Code, file names and comments are in English. The texts the user sees are in Spanish.
+El código, los nombres de archivo y los comentarios están en inglés. Lo que ve el usuario está en español.
 
-## Running it
+Este manual es el `README.md`. `manual.html` es el mismo texto como página web: se abre con doble clic.
 
-Needs Node.js 24 or newer and PostgreSQL. Create an empty database and a user that owns it.
+![La plantilla recién instalada](docs/manual/starter.png)
+
+## 1. Puesta en marcha
+
+Necesitás Node.js 24 o más nuevo y PostgreSQL. Primero creá una base vacía y un usuario que sea su dueño:
+
+```sql
+CREATE USER miapp WITH PASSWORD 'una-clave';
+CREATE DATABASE miapp OWNER miapp;
+```
+
+Después, en la carpeta del proyecto:
 
 ```bash
 npm install
 cp .env.example .env
-node ace generate:key    # and fill in the DB_* values in .env
-node ace migration:run   # creates the tables ("users" only if it does not exist)
-node ace user:create     # your first user: answer "yes" to "Administrator?"
+node ace generate:key    # y completá los valores DB_* en .env
+node ace migration:run   # crea las tablas ("users" solo si no existe)
+node ace user:create     # tu primer usuario: contestá "yes" a "Administrator?"
 npm run dev              # http://localhost:3333
 ```
 
-| Command | What it does |
+Poné en `TZ` del `.env` tu zona horaria (por ejemplo `America/Argentina/Buenos_Aires`): con esa zona se muestran y se filtran las fechas.
+
+| Comando | Qué hace |
 |---|---|
-| `npm run dev` | Server and client compiler, both reloading on changes (refresh the browser) |
-| `npm test` | Tests. They use the database of `.env` and undo what they write |
-| `npm run typecheck` | Type errors, server and client |
-| `npm run lint` | Server code style |
-| `npm run build` | Production version in `build/` |
+| `npm run dev` | Servidor y compilador del cliente, los dos recargan ante cambios (refrescá el navegador) |
+| `npm test` | Tests. Usan la base del `.env` y deshacen lo que escriben |
+| `npm run typecheck` | Errores de tipos, servidor y cliente |
+| `npm run lint` | Estilo del código del servidor |
+| `npm run build` | Versión de producción en `build/` |
+| `npm run manual` | Genera `manual.html` desde este archivo |
 
-To run the production version: `cd build && npm ci --omit=dev`, set the environment variables of
-`.env.example` (with `NODE_ENV=production`) and `node bin/server.js`.
+Para correr la versión de producción: copiá `build/` al servidor, ejecutá adentro `npm ci --omit=dev`, definí las variables de `.env.example` (con `NODE_ENV=production`), aplicá las migraciones con `node ace migration:run --force` y arrancá con `node bin/server.js`. En producción la cookie de sesión exige HTTPS.
 
-## 1. Where everything is
+## 2. Arrancar un sistema nuevo
+
+1. Copiá la carpeta **sin** `.git`, `node_modules`, `build`, `tmp` ni `.env`, y ejecutá `git init` en la copia.
+2. Poné el nombre y la versión del sistema en `resources/client/config.ts`, el `<title>` de `resources/views/app.edge` y el `name` de `package.json`.
+3. Creá una base y un usuario propios para ese sistema.
+4. Seguí los pasos de "Puesta en marcha". Cada sistema tiene su propia `APP_KEY`.
+5. Agregá tus menús en `resources/client/base.ts`.
+
+El fondo es `public/img/banner.webp` (la imagen trae escrito "Mi Sistema": cambiala) y el ícono de la pestaña, `public/img/favicon.svg`.
+
+## 3. Dónde está cada cosa
 
 ```
-app/controllers/        controllers (home_controller.ts serves the view)
-app/models/             database tables (Lucid)
-app/services/           logic (login_service.ts)
-app/validators/         input validation
-commands/               console commands (user:create, user:admin)
-database/migrations/    database changes
-start/routes.ts         routes
-resources/views/app.edge   the only view
-resources/client/       browser code, in TypeScript
-    config.ts           system name and options
-    core/               the engine: menu, windows, messages (no need to touch it)
-    ui/                 the components
-    screens/            login, logout, users, roles, password, about, keyboard help
-    base.ts             your code
-    globals.d.ts        types shared by the client
-public/                 css, img, vendor (libraries) and js (generated: do not edit, not in git)
+app/controllers/        controladores (home_controller.ts sirve la vista)
+app/models/             tablas de la base (Lucid)
+app/services/           lógica
+app/validators/         validación de lo que llega
+commands/               comandos de consola (user:create, user:admin)
+database/migrations/    cambios en la base
+start/routes.ts         rutas
+resources/views/app.edge   la única vista
+resources/client/       código del navegador, en TypeScript
+    config.ts           nombre del sistema y opciones
+    core/               el motor: menú, ventanas, mensajes (no hace falta tocarlo)
+    ui/                 los componentes
+    screens/            login, logout, usuarios, roles, contraseña, acerca de, ayuda
+    base.ts             tu código
+    globals.d.ts        tipos compartidos por el cliente
+public/                 css, img, vendor (librerías) y js (generado: no se edita ni va a git)
 tests/                  tests
 ```
 
-Coming from ASP.NET MVC: the `.edge` view is the `.cshtml`, `start/routes.ts` is `RouteConfig`, `public/`
-is `Content/` and `Scripts/`, and Lucid does the job of Entity Framework.
+Si venís de ASP.NET MVC: la vista `.edge` es el `.cshtml`, `start/routes.ts` es el `RouteConfig`, `public/` son `Content/` y `Scripts/`, y Lucid hace el trabajo de Entity Framework.
 
-### Client code: no modules
+Una carpeta nueva dentro de `public/` también hay que agregarla en `config/static.ts`.
 
-Each `.ts` in `resources/client/` becomes a `.js` in `public/js/` with its own `<script>` tag. There is no
-`import` or `export`: what a file declares at the top level is global. **Do not add `import` or `export`**, or
-the file stops working in the browser.
+### El cliente no usa módulos
 
-### Adding a screen
+Cada `.ts` de `resources/client/` se convierte en un `.js` en `public/js/` con su propia etiqueta `<script>`. No hay `import` ni `export`: lo que un archivo declara en el nivel superior es global. **No agregues `import` ni `export`**, o el archivo deja de funcionar en el navegador.
 
-Create a file, for example `resources/client/screens/customers.ts`:
+## 4. Tutorial: un módulo completo
+
+Vamos a agregar **Clientes** de punta a punta: tabla, modelo, validación, API, permisos, pantalla, menú y test. Las pantallas de usuarios y roles están hechas igual y sirven de referencia.
+
+![El módulo terminado](docs/manual/tutorial-grid.png)
+
+Antes de empezar dejá `npm run dev` corriendo en otra terminal. Es quien registra los controladores nuevos: sin él, `start/routes.ts` no encuentra `controllers.Customers`.
+
+### Paso 1: la tabla
+
+```bash
+node ace make:migration customers
+```
+
+Crea un archivo en `database/migrations/` con la fecha adelante. Reemplazá su contenido:
 
 ```ts
-function customers() {
-    formWindow({
-        title: 'Nuevo cliente',
-        fields: [{ name: 'name', label: 'Nombre', required: true }],
-        onAccept: async data => {
-            await $.post('/api/customers', data);
-            Message.notify('Cliente guardado');
-        },
-    });
+import { BaseSchema } from '@adonisjs/lucid/schema'
+
+export default class extends BaseSchema {
+  protected tableName = 'customers'
+
+  async up() {
+    this.schema.createTable(this.tableName, (table) => {
+      table.increments('id')
+      table.string('name', 100).notNullable()
+      table.string('email', 255)
+      table.string('city', 100)
+      table.boolean('active').notNullable().defaultTo(true)
+      table.timestamp('created_at', { useTz: true }).notNullable()
+      table.timestamp('updated_at', { useTz: true }).notNullable()
+    })
+  }
+
+  async down() {
+    this.schema.dropTable(this.tableName)
+  }
 }
 ```
 
-Load it in `resources/views/app.edge`, **before** `base.js`:
+Y aplicala:
 
-```html
-<script src="/js/screens/customers.js"></script>
+```bash
+node ace migration:run
 ```
 
-And add it to the menu in `resources/client/base.ts`. A test fails if a script is not loaded by the view.
+`node ace migration:rollback` deshace la última tanda.
 
-### Adding an API
+### Paso 2: el modelo
+
+```bash
+node ace make:model customer
+```
+
+El archivo generado importa `#database/schema`, que este proyecto no usa: **reemplazá todo su contenido**. Las columnas se declaran a mano, con los nombres en camelCase (`createdAt` es la columna `created_at`).
+
+`app/models/customer.ts`:
+
+```ts
+import { BaseModel, column } from '@adonisjs/lucid/orm'
+import type { DateTime } from 'luxon'
+
+export default class Customer extends BaseModel {
+  @column({ isPrimary: true })
+  declare id: number
+
+  @column()
+  declare name: string
+
+  @column()
+  declare email: string | null
+
+  @column()
+  declare city: string | null
+
+  @column()
+  declare active: boolean
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+```
+
+### Paso 3: la validación
+
+```bash
+node ace make:validator customer
+```
+
+`app/validators/customer.ts`:
+
+```ts
+import '#validators/messages'
+import vine from '@vinejs/vine'
+
+export const customerValidator = vine.create({
+  name: vine.string().trim().maxLength(100),
+  email: vine.string().trim().email().maxLength(255).nullable().optional(),
+  city: vine.string().trim().maxLength(100).nullable().optional(),
+  active: vine.boolean(),
+})
+```
+
+El `import '#validators/messages'` hace que los errores salgan en español. Agregá ahí los nombres de los campos nuevos, para que el usuario lea "Ciudad" y no `city`. En `app/validators/messages.ts`, dentro del segundo objeto:
+
+```ts
+    city: 'Ciudad',
+    active: 'Activo',
+```
+
+### Paso 4: el controlador
 
 ```bash
 node ace make:controller customers
 ```
 
-In `app/controllers/customers_controller.ts`:
+`app/controllers/customers_controller.ts`:
 
 ```ts
+import Customer from '#models/customer'
+import { paginate, type ListField } from '#services/data_source'
+import { customerValidator } from '#validators/customer'
 import type { HttpContext } from '@adonisjs/core/http'
 
+// What the grid can sort and filter
+const FIELDS: Record<string, ListField> = {
+  name: { column: 'name', search: true },
+  email: { column: 'email', search: true },
+  city: { column: 'city', search: true },
+  createdAt: { column: 'created_at', type: 'date' },
+}
+
+const toJson = (customer: Customer) => ({
+  id: customer.id,
+  name: customer.name,
+  email: customer.email,
+  city: customer.city,
+  active: customer.active,
+  createdAt: customer.createdAt.toFormat('yyyy-MM-dd'),
+})
+
 export default class CustomersController {
-  index() {
-    return { data: [{ name: 'Ana' }], total: 1 }
+  async index({ request }: HttpContext) {
+    const { rows, total } = await paginate(Customer.query(), request.qs(), FIELDS, 'name')
+    return { data: rows.map(toJson), total }
   }
 
-  store({ request }: HttpContext) {
-    return request.only(['name'])
+  async store({ request, response }: HttpContext) {
+    const data = await request.validateUsing(customerValidator)
+    const customer = await Customer.create(data)
+    return response.created({ id: customer.id })
+  }
+
+  async update({ request, response, params }: HttpContext) {
+    const data = await request.validateUsing(customerValidator)
+    const customer = await Customer.findOrFail(params.id)
+    await customer.merge(data).save()
+    return response.noContent()
+  }
+
+  async destroy({ response, params }: HttpContext) {
+    const customer = await Customer.findOrFail(params.id)
+    await customer.delete()
+    return response.noContent()
   }
 }
 ```
 
-In `start/routes.ts` (the `controllers` list updates itself while `npm run dev` is running):
+`paginate` resuelve la paginación, el orden, el buscador y los filtros de la grilla. Solo se pueden ordenar y filtrar los campos que figuran en `FIELDS` (ver "Lo que tiene que hacer el servidor").
+
+### Paso 5: permisos y rutas
+
+En `app/services/permissions.ts`, dentro de `MODULES`:
 
 ```ts
-router.get('/api/customers', [controllers.Customers, 'index']).use(middleware.auth())
-router.post('/api/customers', [controllers.Customers, 'store']).use(middleware.auth())
+  customers: { label: 'Clientes', actions: ['view', 'create', 'edit', 'delete'] },
 ```
 
-`middleware.auth()` is the `[Authorize]`: without a session the API answers 401. **Add it to every API that
-is not public.** To also ask for a permission, see "Roles and permissions".
+Con eso el módulo ya aparece en la pantalla de roles:
 
-Call the APIs with `api.get` and `api.send` (they show the reason when the server rejects something), or with
-`$.ajax`, `$.get` and `$.post`. All of them send the CSRF token, which every `POST`, `PUT`, `PATCH`
-and `DELETE` needs, and report an expired session (`core/ajax.ts`). `fetch` does neither.
+![El módulo nuevo en la pantalla de roles](docs/manual/tutorial-role.png)
 
-A new folder in `public/` also has to be listed in `config/static.ts`.
+En `start/routes.ts`, dentro del grupo que tiene el prefijo `/api`, después de las rutas de roles:
 
-## 2. Menu
+```ts
+    router.get('customers', [controllers.Customers, 'index']).use(can('customers.view'))
+    router.post('customers', [controllers.Customers, 'store']).use(can('customers.create'))
+    router
+      .put('customers/:id', [controllers.Customers, 'update'])
+      .where('id', id)
+      .use(can('customers.edit'))
+    router
+      .delete('customers/:id', [controllers.Customers, 'destroy'])
+      .where('id', id)
+      .use(can('customers.delete'))
+```
 
-The template comes with one menu, **Inicio**, and the login button. It is defined in `resources/client/base.ts`: add your menus there.
+El grupo ya exige sesión (`middleware.auth()`, el `[Authorize]`), y `can(...)` exige el permiso. **Ponelos en toda API que no sea pública:** ocultar un botón no protege nada.
+
+### Paso 6: la pantalla
+
+Creá `resources/client/screens/customers.ts`:
+
+```ts
+// Customers: list, create, edit and delete.
+
+function customersScreen() {
+    const dataSource = new DataSource({ url: '/api/customers', pageSize: 20 });
+    const reload = () => dataSource.reload();
+
+    gridWindow({
+        title: 'Clientes',
+        icon: 'users',
+        width: 800,
+        dataSource,
+        filterable: true,
+        columns: [
+            { field: 'name', title: 'Nombre' },
+            { field: 'email', title: 'Email' },
+            { field: 'city', title: 'Ciudad' },
+            {
+                field: 'active', title: 'Activo', sortable: false, filterable: false,
+                format: active => active ? 'Sí' : 'No',
+            },
+            { field: 'createdAt', title: 'Alta', type: 'date' },
+        ],
+        toolbar: [
+            { text: 'Nuevo', icon: 'plus', permission: 'customers.create', action: () => customerForm(null, reload) },
+            {
+                text: 'Editar', icon: 'pencil', permission: 'customers.edit', needsRow: true, isDefault: true,
+                action: customer => customerForm(customer, reload),
+            },
+            {
+                text: 'Eliminar', icon: 'trash', permission: 'customers.delete', needsRow: true,
+                action: async customer => {
+                    const ok = await Message.confirm(`¿Eliminar a ${customer.name}?`, { button: 'Eliminar', danger: true });
+                    if (ok && await api.send('DELETE', `/api/customers/${customer.id}`)) reload();
+                },
+            },
+        ],
+    });
+}
+
+// "customer" null: a new one.
+function customerForm(customer: Row | null, onSaved: () => unknown) {
+    formWindow({
+        title: customer ? `Cliente: ${customer.name}` : 'Nuevo cliente',
+        icon: 'user',
+        data: customer ?? { active: true },
+        okText: 'Guardar',
+        fields: [
+            { name: 'name', label: 'Nombre', required: true },
+            { name: 'email', label: 'Email', type: 'email', width: '1-2' },
+            { name: 'city', label: 'Ciudad', width: '1-2' },
+            { name: 'active', label: 'Activo', type: 'checkbox' },
+        ],
+        onAccept: async values => {
+            const saved = customer
+                ? await api.send('PUT', `/api/customers/${customer.id}`, values)
+                : await api.send('POST', '/api/customers', values);
+            if (saved) onSaved();
+            return saved;
+        },
+    });
+}
+```
+
+Cargala en `resources/views/app.edge`, **antes** de `base.js`:
+
+```html
+<script src="/js/screens/customers.js"></script>
+```
+
+![El formulario de edición](docs/manual/tutorial-form.png)
+
+### Paso 7: el menú
+
+En `resources/client/base.ts`, antes del menú Seguridad:
+
+```js
+    { title: '&Ventas', options: [
+        { text: '&Clientes', icon: 'users', help: 'Administra los clientes', permission: 'customers.view', action: customersScreen },
+    ] },
+```
+
+Refrescá el navegador, entrá con tu administrador y ya está en **Ventas > Clientes**.
+
+### Paso 8: el test
+
+```bash
+node ace make:test customers --suite=functional
+```
+
+`tests/functional/customers.spec.ts`:
+
+```ts
+import { createWithPermissions, hideExistingData } from '#tests/helpers'
+import testUtils from '@adonisjs/core/services/test_utils'
+import { test } from '@japa/runner'
+
+test.group('Customers', (group) => {
+  // Everything the test writes is undone at the end
+  group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
+  group.each.setup(() => hideExistingData())
+
+  test('creates and lists', async ({ client }) => {
+    const { user } = await createWithPermissions('zzsales', ['customers.view', 'customers.create'])
+
+    const created = await client
+      .post('/api/customers')
+      .loginAs(user)
+      .withCsrfToken()
+      .json({ name: 'zz Ana', active: true })
+    created.assertStatus(201)
+
+    const list = await client.get('/api/customers').qs({ search: 'zz ana' }).loginAs(user)
+    list.assertBodyContains({ data: [{ name: 'zz Ana' }], total: 1 })
+  })
+
+  test('asks for the permission', async ({ client }) => {
+    const { user } = await createWithPermissions('zzview', ['customers.view'])
+
+    const response = await client
+      .post('/api/customers')
+      .loginAs(user)
+      .withCsrfToken()
+      .json({ name: 'zz', active: true })
+    response.assertStatus(403)
+  })
+})
+```
+
+`hideExistingData` aparta, solo durante el test, los usuarios y roles que ya tenga la base (no toca tus otras tablas). Para terminar:
+
+```bash
+npm test && npm run typecheck && npm run lint
+```
+
+## 5. Pantallas y APIs
+
+Desde el navegador llamá a las APIs con `api.get` y `api.send` (muestran el motivo cuando el servidor rechaza algo), o con `$.ajax`, `$.get` y `$.post`. Todos mandan el token CSRF, que necesitan todos los `POST`, `PUT`, `PATCH` y `DELETE`, y avisan si venció la sesión (`core/ajax.ts`). `fetch` no hace ninguna de las dos cosas.
+
+```js
+const customer = await api.get('/api/customers/5');          // null si falló
+if (await api.send('DELETE', '/api/customers/5')) reload();  // false si el servidor lo rechazó
+```
+
+Para rechazar algo por una regla de negocio, en el servidor:
+
+```ts
+import BusinessError from '#exceptions/business_error'
+
+throw new BusinessError('El cliente tiene facturas: no se puede eliminar')
+```
+
+El usuario ve ese mensaje tal cual.
+
+## 6. Menú
+
+La plantilla viene con dos menús, **Inicio** y **Seguridad**, y el botón para iniciar sesión. Se definen en `resources/client/base.ts`.
 
 ```js
 createMenu('#menu', [
     { title: '&Archivo', options: [
-        { text: '&Clientes', icon: 'users', shortcut: 'Alt+C', help: 'Alta de clientes', action: customers },
+        { text: '&Clientes', icon: 'users', shortcut: 'Alt+C', help: 'Alta de clientes', action: customersScreen },
         '-',
         { text: 'E&xportar', options: [ { text: '&PDF', action: exportPdf } ] },
-        sessionMenuItem(),       // log in / log out
+        sessionMenuItem(),       // iniciar o cerrar sesión
     ] },
-    userMenu(),                  // button or user, on the right
+    userMenu(),                  // botón o usuario, a la derecha
 ]);
 ```
 
-| Property | What it does |
+![El menú de arriba, con el submenú abierto](docs/manual/menu.png)
+
+| Propiedad | Qué hace |
 |---|---|
-| `text` / `title` | The `&` marks the underlined letter (`Alt` + letter) |
-| `icon` | Name of a [UIkit icon](https://getuikit.com/docs/icon) |
-| `shortcut` | `Alt+X`, `Ctrl+X` or `F1`. Listed in the help |
-| `help` | Status bar text |
-| `action` | The function to run |
-| `options` | Submenu |
-| `disabled` | Shown greyed out |
-| `requiresSession` | Hidden while there is no session |
-| `permission` | Hidden without that permission, for example `'users.view'` |
-| `isPublic` | Available even when login is required (on an option or a menu) |
+| `text` / `title` | El `&` marca la letra subrayada (`Alt` + letra) |
+| `icon` | Nombre de un [ícono de UIkit](https://getuikit.com/docs/icon) |
+| `shortcut` | `Alt+X`, `Ctrl+X` o `F1`. Aparece en la ayuda |
+| `help` | Texto de la barra de estado |
+| `action` | La función que se ejecuta |
+| `options` | Submenú |
+| `disabled` | Se ve en gris |
+| `requiresSession` | Oculto mientras no hay sesión |
+| `permission` | Oculto sin ese permiso, por ejemplo `'users.view'` |
+| `isPublic` | Disponible aunque se exija login (en una opción o un menú) |
 
-Two things to watch when choosing shortcuts: the browser keeps some for itself (`Ctrl+N`, `Ctrl+T`, `Ctrl+W`), and if a menu uses the letter `N`, `Alt+N` opens the menu instead of running the shortcut.
+Un menú que se queda sin opciones también se oculta.
 
-## 3. Desktop icons
+Dos cuidados al elegir atajos: el navegador se reserva algunos (`Ctrl+N`, `Ctrl+T`, `Ctrl+W`), y si un menú usa la letra `N`, `Alt+N` abre el menú en lugar de ejecutar el atajo.
+
+## 7. Íconos del escritorio
 
 ```js
 createDesktopIcons([
-    { text: 'Clientes', icon: 'users', help: 'Alta de clientes', action: customers },
+    { text: 'Clientes', icon: 'users', help: 'Alta de clientes', action: customersScreen },
 ]);
 ```
 
-With a mouse they open on double click; with a finger or `Enter`, at once. They accept `requiresSession`.
+Con mouse se abren con doble clic; con el dedo o con `Enter`, directamente. Aceptan `requiresSession` y `permission`.
 
-## 4. Messages
+![Íconos del escritorio](docs/manual/desktop-icons.png)
 
-To ask or tell something short (the `MsgBox`).
+## 8. Mensajes
+
+Para preguntar o avisar algo corto (el `MsgBox`).
 
 ```js
 Message.info('Título', 'Texto');
@@ -180,39 +502,41 @@ Message.error('No se pudo guardar', error.message);
 
 if (await Message.confirm('¿Eliminar?', { button: 'Eliminar', danger: true })) { /* ... */ }
 
-const name = await Message.prompt('Nombre');          // null if cancelled
+const name = await Message.prompt('Nombre');          // null si se cancela
 Message.notify('Listo', 'success');                   // success, info, warning, error
 const data = await Message.wait('Cargando', () => fetch('data.json').then(r => r.json()));
 ```
 
-`Message.fire({...})` accepts any SweetAlert2 option.
+`Message.fire({...})` acepta cualquier opción de SweetAlert2.
 
-## 5. Window types
+![Todos los tipos de mensaje](docs/manual/messages.png)
 
-| Function | Use | Maximizes | Only one at a time |
+## 9. Tipos de ventana
+
+| Función | Para qué | Se maximiza | Una sola a la vez |
 |---|---|---|---|
-| `openWindow` | Free content | optional | if it does not maximize |
-| `formWindow` | Create or edit | yes | no |
-| `tabsWindow` | Settings, properties | no | yes |
-| `wizardWindow` | Step by step | no | yes |
-| `gridWindow` | Search and choose | yes | yes |
-| `chartWindow` | Charts | yes | yes |
-| `progressWindow` | Long process | no | yes |
+| `openWindow` | Contenido libre | opcional | si no se maximiza |
+| `formWindow` | Alta o edición | sí | no |
+| `tabsWindow` | Configuración, propiedades | no | sí |
+| `wizardWindow` | Paso a paso | no | sí |
+| `gridWindow` | Buscar y elegir | sí | sí |
+| `chartWindow` | Gráficos | sí | sí |
+| `progressWindow` | Proceso largo | no | sí |
 
-"Only one" is decided by the title. It can be changed with `unique: true` or `false`, and `maximizable` likewise.
+"Una sola" se decide por el título. Se cambia con `unique: true` o `false`, igual que `maximizable`.
 
-All of them accept `title`, `icon`, `width`, `height`, `onOpen` and `onClose`, and return an object to handle the window (`progressWindow` returns a promise instead):
+Todas aceptan `title`, `icon`, `width`, `height`, `onOpen` y `onClose`, y devuelven un objeto para manejar la ventana (`progressWindow` devuelve una promesa):
 
 ```js
 const win = openWindow({ title: 'Detalle' });
-win.$el;            // the element, with jQuery
-win.close();        // also minimize(), maximize() and restore() if it is maximizable
-win.isNew;          // false if it was unique and already open: do not build it again
+win.$el;            // el elemento, con jQuery
+win.close();        // también minimize(), maximize() y restore() si es maximizable
+win.isNew;          // false si era única y ya estaba abierta: no hay que armarla de nuevo
 ```
 
-In `onAccept`, returning `false` keeps the window open. It may be `async`; the window closes when it finishes.
+En `onAccept`, devolver `false` deja la ventana abierta. Puede ser `async`; la ventana se cierra cuando termina.
 
-### Free window
+### Ventana libre
 
 ```js
 openWindow({
@@ -220,19 +544,21 @@ openWindow({
     icon: 'info',
     width: 360,
     content: `<p>Hola ${escapeHtml(name)}</p>`,
-    okText: 'Imprimir',                  // without onAccept only "Cerrar" appears
+    okText: 'Imprimir',                  // sin onAccept solo aparece "Cerrar"
     onAccept: () => window.print(),
 });
 ```
 
-**Always use `escapeHtml()`** when putting into `content` text typed by a user or coming from a database.
+**Usá siempre `escapeHtml()`** al poner en `content` texto escrito por un usuario o que venga de la base.
 
-### Form and fields
+![Ventana libre](docs/manual/window-free.png)
+
+### Formulario y campos
 
 ```js
 formWindow({
     title: 'Editar cliente',
-    data: { name: 'Ana', active: true },           // initial values
+    data: { name: 'Ana', active: true },           // valores iniciales
     okText: 'Guardar',
     fields: [
         { name: 'name', label: 'Nombre', icon: 'user', required: true },
@@ -246,17 +572,19 @@ formWindow({
 });
 ```
 
-Types: `text`, `password`, `number`, `date`, `tel`, `email`, `textarea`, `select`, `checkbox` and `dropdown` (with `component: { ... }`, the dropdown options). Required fields and formats are checked automatically.
+Tipos: `text`, `password`, `number`, `date`, `tel`, `email`, `textarea`, `select`, `checkbox` y `dropdown` (con `component: { ... }`, las opciones del desplegable). Los obligatorios y los formatos se validan solos.
 
-### Tabs and wizard
+![Ventana de formulario](docs/manual/window-form.png)
+
+### Solapas y asistente
 
 ```js
 tabsWindow({
     title: 'Configuración',
     data: {},
     tabs: [
-        { label: 'General', fields: [ /* fields */ ] },
-        { label: 'Avanzado', fields: [ /* fields */ ] },
+        { label: 'General', fields: [ /* campos */ ] },
+        { label: 'Avanzado', fields: [ /* campos */ ] },
     ],
     onAccept: data => {},
 });
@@ -271,7 +599,15 @@ wizardWindow({
 });
 ```
 
-### Grid window
+`tabsWindow`:
+
+![Ventana con solapas](docs/manual/window-tabs.png)
+
+`wizardWindow`, primer y segundo paso:
+
+![Asistente](docs/manual/window-wizard.png)
+
+### Ventana de grilla
 
 ```js
 gridWindow({
@@ -280,15 +616,28 @@ gridWindow({
         { field: 'name', title: 'Nombre' },
         { field: 'price', title: 'Precio', type: 'number', format: v => `$ ${v}` },
     ],
-    rows: products,            // or dataSource: new DataSource({ url: '/api/products' })
-    filterable: true,          // a funnel on every column (see "Grid and filters")
-    onChoose: product => openProduct(product),       // without it, it is read-only
+    rows: products,            // o dataSource: new DataSource({ url: '/api/products' })
+    filterable: true,          // un embudo en cada columna (ver "Grilla y filtros")
+    onChoose: product => openProduct(product),       // sin esto es de solo lectura
 });
 ```
 
-It is a window with the `grid` component inside (see below), pager included (`pageable: false` removes it).
+Es una ventana con el componente `grid` adentro (ver más abajo), paginador incluido (`pageable: false` lo saca).
 
-### Chart
+![Ventana de grilla](docs/manual/window-grid.png)
+
+#### Barra de botones
+
+`gridWindow` acepta `toolbar`: botones sobre la grilla que actúan sobre la fila elegida. El que tiene `isDefault` también se ejecuta con doble clic y con `Enter`. Los que piden un permiso que el usuario no tiene no aparecen.
+
+```js
+toolbar: [
+    { text: 'Nuevo', icon: 'plus', permission: 'customers.create', action: () => customerForm(null) },
+    { text: 'Editar', icon: 'pencil', needsRow: true, isDefault: true, action: row => customerForm(row) },
+],
+```
+
+### Gráfico
 
 ```js
 chartWindow({
@@ -296,7 +645,7 @@ chartWindow({
     selectors: [
         { name: 'year', label: 'Año', options: [{ value: 2026, text: '2026' }, { value: 2025, text: '2025' }] },
     ],
-    render: ({ year }) => ({                  // values arrive as strings
+    render: ({ year }) => ({                  // los valores llegan como texto
         tooltip: { trigger: 'axis' },
         xAxis: { type: 'category', data: ['Ene', 'Feb', 'Mar'] },
         yAxis: { type: 'value' },
@@ -305,9 +654,11 @@ chartWindow({
 });
 ```
 
-`render` returns an [ECharts option](https://echarts.apache.org/en/option.html), or an HTML string to show a table. 
+`render` devuelve una [opción de ECharts](https://echarts.apache.org/en/option.html), o un texto HTML para mostrar una tabla. ECharts pesa alrededor de 1 MB: si no usás gráficos, sacá su `<script>` de la vista.
 
-### Progress
+![Ventana de gráfico](docs/manual/window-chart.png)
+
+### Progreso
 
 ```js
 const finished = await progressWindow({
@@ -321,15 +672,17 @@ const finished = await progressWindow({
 });
 ```
 
-Cancelling or closing sets `signal.aborted` to `true`; your task has to check it.
+Cancelar o cerrar pone `signal.aborted` en `true`; tu tarea tiene que revisarlo.
 
-## 6. Components
+![Ventana de progreso](docs/manual/window-progress.png)
 
-They are in `resources/client/ui/`. They work like Kendo's: a jQuery plugin (prefixed with `ui`), or a `data-role` in the HTML that starts by itself.
+## 10. Componentes
+
+Están en `resources/client/ui/`. Funcionan como los de Kendo: un plugin de jQuery (con el prefijo `ui`), o un `data-role` en el HTML que arranca solo.
 
 ```js
 $('#customers').uiGrid({ columns, dataSource });
-const grid = $('#customers').data('ui');       // the instance, to call its methods
+const grid = $('#customers').data('ui');       // la instancia, para llamar a sus métodos
 ```
 
 ```html
@@ -337,26 +690,28 @@ const grid = $('#customers').data('ui');       // the instance, to call its meth
 <div data-role="dropdown" data-source="branches" data-name="branch"></div>
 ```
 
-`data-role` elements start as soon as they appear on the page, and are destroyed when removed. `data-action` is the name of a global function and `data-source` that of a data source stored in `ui.dataSources`.
+Los elementos con `data-role` arrancan apenas aparecen en la página y se destruyen al sacarlos. `data-action` es el nombre de una función global y `data-source`, el de un origen de datos guardado en `ui.dataSources`.
 
-| Component | What it is | Main options |
+| Componente | Qué es | Opciones principales |
 |---|---|---|
-| `uiButton` | Button with icon and busy state | `text`, `icon`, `style` (normal, primary, success, danger, link), `action`, `disabled` |
-| `uiDropdown` | Drop-down list with search | `data`/`dataSource`/`url`, `textField`, `valueField`, `name`, `value`, `text`, `searchable`, `filter` (contains, startswith), `optionLabel`, `onChange` |
-| `uiListView` | List with template and paging | `template`, `pageSize`, `pageable`, `onChoose`, `onSelect` |
-| `uiGrid` | Table with sorting, search and filters | `columns`, `search`, `filterable`, `columnMenu`, `sortable`, `resizable`, `pageable`, `pageSize`, `onChoose`, `onSelect` |
-| `uiPager` | Standalone pager | `dataSource`, `pageSizes`, `buttonCount`, `info`, `refresh`, `input` |
-| `uiFilter` | Conditions and groups (and / or) | `dataSource`, `fields` |
+| `uiButton` | Botón con ícono y estado ocupado | `text`, `icon`, `style` (normal, primary, success, danger, link), `action`, `disabled` |
+| `uiDropdown` | Lista desplegable con buscador | `data`/`dataSource`/`url`, `textField`, `valueField`, `name`, `value`, `text`, `searchable`, `filter` (contains, startswith), `optionLabel`, `onChange` |
+| `uiListView` | Lista con plantilla y paginado | `template`, `pageSize`, `pageable`, `onChoose`, `onSelect` |
+| `uiGrid` | Tabla con orden, búsqueda y filtros | `columns`, `search`, `filterable`, `columnMenu`, `sortable`, `resizable`, `pageable`, `pageSize`, `onChoose`, `onSelect` |
+| `uiPager` | Paginador suelto | `dataSource`, `pageSizes`, `buttonCount`, `info`, `refresh`, `input` |
+| `uiFilter` | Condiciones y grupos (y / o) | `dataSource`, `fields` |
 
-Grid columns: `field`, `title`, `type` (`text`, `number`, `date`, `list` with `options`), `format(value)`, `template(row)`, `align`, `width`, `hidden`, `sortable`, `filterable`, `multi`, `operator`. Dates go as `'2026-12-31'`.
+Columnas de la grilla: `field`, `title`, `type` (`text`, `number`, `date`, `list` con `options`), `format(value)`, `template(row)`, `align`, `width`, `hidden`, `sortable`, `filterable`, `multi`, `operator`. Las fechas van como `'2026-12-31'`.
 
-**Templates return HTML:** pass everything that comes from the data through `escapeHtml()`.
+**Las plantillas devuelven HTML:** pasá por `escapeHtml()` todo lo que venga de los datos.
 
-Useful methods: `selectedItem()` (list view and grid), `value()` and `value(newValue)` (dropdown), `enable(false)` (button and dropdown), `showColumn(index, false)` (grid).
+Métodos útiles: `selectedItem()` (lista y grilla), `value()` y `value(nuevo)` (desplegable), `enable(false)` (botón y desplegable), `showColumn(indice, false)` (grilla).
 
-Dropdown keyboard, as in Kendo: with the list closed, the arrows or the first letters change the value; `Alt+↓`, `Enter` or `Space` open it.
+Teclado del desplegable, como en Kendo: con la lista cerrada, las flechas o las primeras letras cambian el valor; `Alt+↓`, `Enter` o `Espacio` la abren.
 
 ### uiButton
+
+![Estilos de botón](docs/manual/c-button.png)
 
 ```html
 <button data-role="button" data-icon="check" data-style="primary">Guardar</button>
@@ -369,11 +724,15 @@ Dropdown keyboard, as in Kendo: with the list closed, the arrows or the first le
 
 ### uiDropdown
 
+![Lista desplegable abierta](docs/manual/c-dropdown.png)
+
 ```js
 $('#branch').uiDropdown({ data: ['Centro', 'Norte', 'Sur'], optionLabel: '(ninguna)', value: 'Norte' });
 ```
 
 ### uiListView
+
+![Lista con paginado](docs/manual/c-listview.png)
 
 ```js
 $('#customers').uiListView({
@@ -383,12 +742,13 @@ $('#customers').uiListView({
 });
 ```
 
-In narrow spaces the pager shows only the current page number.
+En espacios angostos el paginador muestra solo el número de la página actual.
 
 ### uiGrid
 
-The pager is part of the grid: there is nothing to add. `pageSize` sets the rows per page, `pageable: { ... }`
-changes the pager options and `pageable: false` removes it.
+![Grilla](docs/manual/c-grid.png)
+
+El paginador es parte de la grilla: no hay que agregar nada. `pageSize` define las filas por página, `pageable: { ... }` cambia las opciones del paginador y `pageable: false` lo saca.
 
 ```js
 $('#customers').uiGrid({
@@ -405,7 +765,9 @@ $('#customers').uiGrid({
 
 ### uiPager
 
-`uiGrid` and `uiListView` already include it. Use `uiPager` on its own only to page something else.
+![Paginador](docs/manual/c-pager.png)
+
+`uiGrid` y `uiListView` ya lo incluyen. `uiPager` suelto sirve para paginar otra cosa.
 
 ```js
 const dataSource = new DataSource({ data: customers, pageSize: 8 });
@@ -414,8 +776,10 @@ $('#pager').uiPager({ dataSource });
 
 ### uiFilter
 
+![Filtro avanzado con un grupo anidado](docs/manual/c-filter.png)
+
 ```js
-const dataSource = new DataSource({ data: customers, pageSize: 8 });   // shared with a grid or a list
+const dataSource = new DataSource({ data: customers, pageSize: 8 });   // compartido con una grilla o lista
 $('#filter').uiFilter({
     dataSource,
     fields: [
@@ -425,19 +789,19 @@ $('#filter').uiFilter({
 });
 ```
 
-### Grid and filters
+### Grilla y filtros
 
-| Option | What you see |
+| Opción | Qué se ve |
 |---|---|
-| `filterable: true` | A funnel on every column, opening a menu with two conditions joined by and / or |
-| `filterable: 'row'` | A row under the titles, with an editor and a condition button per column |
-| `multi: true` (on a column) | The menu shows checkboxes with the values. Against a server you must give `options` |
-| `columnMenu: true` | A ⋮ button with sorting, visible columns and filter |
-| `sortable: 'multiple'` | Sorting by several columns, numbered |
-| `resizable: true` | Width changes by dragging the edge of the title (`gridWindow` already has it) |
-| `pageable: { ... }` | Pager options, for example `{ pageSizes: [10, 50], refresh: false }` |
+| `filterable: true` | Un embudo en cada columna, que abre un menú con dos condiciones unidas por y / o |
+| `filterable: 'row'` | Una fila bajo los títulos, con un editor y un botón de condición por columna |
+| `multi: true` (en una columna) | El menú muestra casillas con los valores. Contra un servidor hay que dar `options` |
+| `columnMenu: true` | Un botón ⋮ con orden, columnas visibles y filtro |
+| `sortable: 'multiple'` | Orden por varias columnas, numeradas |
+| `resizable: true` | El ancho se cambia arrastrando el borde del título (`gridWindow` ya lo trae) |
+| `pageable: { ... }` | Opciones del paginador, por ejemplo `{ pageSizes: [10, 50], refresh: false }` |
 
-One click on a title sorts ascending, the second descending and the third removes the sorting.
+Un clic en un título ordena de menor a mayor, el segundo al revés y el tercero saca el orden.
 
 ```js
 $('#products').uiGrid({
@@ -451,146 +815,153 @@ $('#products').uiGrid({
 });
 ```
 
+`filterable: true`:
+
+![Menú de filtro de una columna](docs/manual/f-menu.png)
+
+`multi: true`:
+
+![Filtro con casillas](docs/manual/f-multi.png)
+
+`filterable: 'row'`, con la lista de condiciones abierta:
+
+![Fila de filtros](docs/manual/f-row.png)
+
+`columnMenu: true`:
+
+![Menú de columna](docs/manual/f-column-menu.png)
+
+`sortable: 'multiple'`:
+
+![Orden por dos columnas](docs/manual/f-sort.png)
+
 ### DataSource
 
-It decides where the records come from and how they are filtered, sorted and paged. Several components can share one (a grid and a filter, for example).
+Decide de dónde salen los registros y cómo se filtran, ordenan y paginan. Varios componentes pueden compartir uno (una grilla y un filtro, por ejemplo).
 
 ```js
-new DataSource({ data: products, pageSize: 10 });             // everything in the browser
-new DataSource({ url: '/products.json', server: false });      // fetched once, handled in the browser
-new DataSource({ url: '/api/products', pageSize: 20 });       // the server does everything
+new DataSource({ data: products, pageSize: 10 });             // todo en el navegador
+new DataSource({ url: '/products.json', server: false });      // se trae una vez y se maneja en el navegador
+new DataSource({ url: '/api/products', pageSize: 20 });       // todo lo hace el servidor
 ```
 
-Methods: `read()`, `reload()`, `goToPage(page)`, `pageSize(n)`, `sort(field, 'asc')`, `search(text)`, `filter([...])`, `filterField(field, operator, value)`, `subscribe('change', fn)`. The records of the page are in `items` and the count in `total`.
+Métodos: `read()`, `reload()`, `goToPage(page)`, `pageSize(n)`, `sort(field, 'asc')`, `search(text)`, `filter([...])`, `filterField(field, operator, value)`, `subscribe('change', fn)`. Los registros de la página están en `items` y la cantidad en `total`.
 
-Each filter is `{ field, operator, value }`, or a group `{ logic: 'and' | 'or', filters: [...] }`. All those in the list must match.
+Cada filtro es `{ field, operator, value }`, o un grupo `{ logic: 'and' | 'or', filters: [...] }`. Tienen que cumplirse todos los de la lista.
 
-Operators: `contains`, `doesnotcontain`, `startswith`, `endswith`, `eq`, `neq`, `isempty`, `isnotempty`, `gt`, `gte`, `lt`, `lte`.
+Operadores: `contains`, `doesnotcontain`, `startswith`, `endswith`, `eq`, `neq`, `isempty`, `isnotempty`, `gt`, `gte`, `lt`, `lte`.
 
-### What your server has to do
+### Lo que tiene que hacer el servidor
 
-It receives a `GET` like this:
+Recibe un `GET` así:
 
 ```
 /api/products?page=2&pageSize=20&sort=name&dir=asc&search=ana
              &filters=[{"field":"price","operator":"gt","value":"100"}]
 ```
 
-With multiple sorting it gets `sort=category,name&dir=asc,desc`. `filters` may contain groups (`{"logic":"or","filters":[...]}`), so the server has to walk them.
+Con orden múltiple llega `sort=category,name&dir=asc,desc`. `filters` puede traer grupos (`{"logic":"or","filters":[...]}`).
 
-It answers:
+Contesta:
 
 ```json
 { "data": [ { "name": "..." } ], "total": 500 }
 ```
 
-`total` is the count matching the filters, not that of the page. If your server uses other names, adapt them with `params` and `transform`. On the server, validate field names and operators before building an SQL query: they come from the browser.
+`total` es la cantidad que cumple los filtros, no la de la página. Si tu servidor usa otros nombres, adaptalos con `params` y `transform`.
 
-That is done by `paginate` (`app/services/data_source.ts`). You list the fields that can be sorted and filtered,
-and everything else is rejected:
+De todo eso se encarga `paginate` (`app/services/data_source.ts`): le pasás la consulta, los parámetros, la lista de campos y el orden inicial.
 
 ```ts
-async index({ request }: HttpContext) {
-  const { rows, total } = await paginate(Customer.query(), request.qs(), {
-    name: { column: 'name', search: true },
-    created: { column: 'created_at', type: 'date' },
-  }, 'name')
-  return { data: rows, total }
+const FIELDS: Record<string, ListField> = {
+  name: { column: 'name', search: true },          // entra en el buscador
+  price: { column: 'price', type: 'number' },
+  created: { column: 'created_at', type: 'date' },
+  // "values" traduce lo que muestra el filtro de lista a lo que se guarda
+  status: { column: 'status', values: { Activo: 'active', Suspendido: 'suspended' } },
 }
+
+const { rows, total } = await paginate(Product.query(), request.qs(), FIELDS, 'name')
 ```
 
-The search box and text filters ignore case and accents. A page has at most 200 records.
+Lo que no está en la lista se rechaza, porque los nombres de campo llegan del navegador. El buscador y los filtros de texto ignoran mayúsculas y acentos. Una página trae como máximo 200 registros.
 
-### Toolbar
+## 11. Login, usuarios y permisos
 
-`gridWindow` accepts `toolbar`: buttons above the grid that act on the selected row. The one with `isDefault`
-also runs on double click and `Enter`. See `resources/client/screens/users.ts`.
+![La ventana de inicio de sesión](docs/manual/login.png)
 
-```js
-toolbar: [
-    { text: 'Nuevo', icon: 'plus', permission: 'customers.create', action: () => customerForm(null) },
-    { text: 'Editar', icon: 'pencil', needsRow: true, isDefault: true, action: row => customerForm(row) },
-],
-```
+En `resources/client/config.ts`:
 
-## 7. Login
-
-In `resources/client/config.ts`:
-
-| `requireLogin` | Without a session |
+| `requireLogin` | Sin sesión |
 |---|---|
-| `false` (default) | Everything works, except what is marked `requiresSession` |
-| `true` | Everything that is not `isPublic` is hidden, and the login opens at start |
+| `false` (por defecto) | Todo funciona, salvo lo marcado con `requiresSession` o `permission` |
+| `true` | Se oculta todo lo que no sea `isPublic` y el login se abre al entrar |
 
-People log in with their username or email. Only users with status `active` can log in. They are managed in
-**Seguridad > Usuarios**; from the console there are `node ace user:create` and `node ace user:admin <user>`
-(gives the administrator role to an existing user).
+Se entra con el nombre de usuario o el email. Solo pueden entrar los usuarios en estado **Activo**. Se administran en **Seguridad > Usuarios**:
 
-- Five wrong passwords lock the account for 15 minutes (`app/services/login_service.ts`).
-- The session ends after 2 hours without requests or when the browser is closed (`config/session.ts`). It is
-  kept in an encrypted cookie, so there is no way to close other people's sessions from the server; suspending
-  or deleting the user does stop them.
-- Passwords are stored with scrypt. Hashes from another system are not recognised.
+![Administración de usuarios](docs/manual/users.png)
 
-Hiding options protects nothing: anything running in the browser can be bypassed. Protect the APIs.
+- Cinco contraseñas equivocadas bloquean la cuenta 15 minutos (`app/services/login_service.ts`). Se destraba antes con **Desbloquear**.
+- La sesión termina tras 2 horas sin pedidos o al cerrar el navegador (`config/session.ts`). Va en una cookie cifrada, así que no se pueden cerrar desde el servidor las sesiones de otros; suspender o eliminar al usuario sí las corta.
+- Las contraseñas se guardan con scrypt. No reconoce hashes de otro sistema.
 
-In the browser, `session.user` has the full name of the user, or is empty.
+En el navegador, `session.user` tiene el nombre completo del usuario, o está vacío.
 
-### Password changes
+### Cambio de contraseña
 
-Whoever receives a password from an administrator (new user or reset) has to choose their own before doing
-anything else. To turn that off set `forcePasswordChange: false` in `config/security.ts`; the minimum length is
-there too. Anyone can change their password from the menu with their name.
+Quien recibe una contraseña de un administrador (usuario nuevo o restablecida) tiene que elegir la suya antes de hacer cualquier otra cosa. Para desactivarlo poné `forcePasswordChange: false` en `config/security.ts`; ahí está también el largo mínimo. Cualquiera puede cambiar su contraseña desde el menú con su nombre.
 
-### Roles and permissions
+### Roles y permisos
 
-A user can have several roles and their permissions add up. Roles are edited in **Seguridad > Roles**. The
-**Administrador** role can do everything and cannot be edited. Nobody can grant permissions they do not have,
-nor manage a user who has more than they do, and there is always one active administrator.
+Un usuario puede tener varios roles y sus permisos se suman. Los roles se editan en **Seguridad > Roles**:
 
-To protect a new module:
+![Los permisos de un rol](docs/manual/roles.png)
 
-1. Add it to `app/services/permissions.ts`. It appears by itself in the roles screen.
+El rol **Administrador** puede todo y no se edita. Nadie puede dar permisos que no tiene, ni administrar a un usuario que tenga más que él, y siempre queda al menos un administrador activo.
 
-   ```ts
-   customers: { label: 'Clientes', actions: ['view', 'create', 'edit', 'delete'] },
-   ```
+Para proteger un módulo hacen falta tres cosas, explicadas en el tutorial: declararlo en `app/services/permissions.ts`, pedir el permiso en las rutas y poner `permission` en el menú y los botones. En tu código podés preguntar con `can('customers.view')`. Lo del cliente solo oculta: **lo que protege es la ruta**.
 
-2. Ask for the permission in `start/routes.ts`:
+Un cambio de roles se aplica en el acto en el servidor; el menú de quien está conectado se actualiza al recargar.
 
-   ```ts
-   router
-     .get('/api/customers', [controllers.Customers, 'index'])
-     .use([middleware.auth(), middleware.can('customers.view')])
-   ```
+### Recuperar el acceso
 
-3. In the client, `permission: 'customers.view'` on the menu option, or `can('customers.view')` in your code.
-   This only hides things: what protects is step 2. A menu left without options is hidden too.
+Si alguien se olvida la contraseña, un administrador se la cambia con **Restablecer contraseña**.
 
-A change of roles applies at once in the server; the menu of who is logged in updates on reload.
+Si se la olvidó el único administrador, desde la consola del servidor:
 
-## 8. Look
+1. `node ace user:create`, con **otro** email, y contestá `yes` a `Administrator?`.
+2. Entrá con ese usuario y restablecé la contraseña del anterior.
+3. Si el nuevo era solo para salir del paso, eliminalo desde la cuenta recuperada.
 
-- `public/css/theme.css`: colors, gradients, shadows and rounding. Safe to change.
-- `public/css/styles.css`: layout and behaviour.
-- `public/css/components.css`: the components.
+`node ace user:admin <usuario o email>` convierte en administrador a un usuario que ya existe.
 
-The color is chosen in **Ver > Color** (blue, green, violet or graphite) and remembered in the browser. To add another, add its five colors in `public/css/theme.css` and its name in `resources/client/core/theme.ts`. To put that menu in your system, include `themeMenuItem()` among the options.
+## 12. Apariencia
 
-On screens narrower than 640 px the menu becomes a side panel and maximizable windows take all the space.
+- `public/css/theme.css`: colores, degradados, sombras y redondeos. Se puede cambiar sin riesgo.
+- `public/css/styles.css`: disposición y comportamiento.
+- `public/css/components.css`: los componentes.
 
-For performance there are no decorative animations (windows, menus, messages and charts appear at once). Only the loading spinners move, plus the little that UIkit does on its own (side menu on phones, notifications).
+El color se elige con `themeMenuItem()`, un submenú **Color** (azul, verde, violeta o grafito) que podés poner entre las opciones de cualquier menú; la elección se recuerda en el navegador. Para agregar otro, sumá sus cinco colores en `public/css/theme.css` y su nombre en `resources/client/core/theme.ts`.
 
-`F1` shows the keyboard help:
+![Los cuatro colores](docs/manual/colors.png)
 
-## Known limits
+En pantallas de menos de 640 px el menú pasa a ser un panel lateral y las ventanas maximizables ocupan todo el espacio.
 
-- No password recovery by email, no MFA, no audit log beyond who created and last changed each user.
-- A password reset does not close the sessions already open (suspending or deleting the user does).
-- There is no limit of login attempts per address, only per account.
-- Set `TZ` in `.env` to your time zone: dates are shown and filtered with it.
-- The grid does not edit cells, group, reorder columns by dragging or export to Excel.
-- There are no equivalents of Kendo's `ComboBox`, `AutoComplete`, `MultiSelect` or `DatePicker`.
-- Tested on Firefox on Linux, with desktop and narrow windows. Still to be tried on Chrome, Edge and a real phone.
-- Minimized windows stay visible even when another one is maximized (Windows would cover them).
-- Messages block the screen; windows do not, so the menu can be used with windows open.
+![Menú en pantalla angosta](docs/manual/mobile.png)
+
+Por rendimiento no hay animaciones decorativas (ventanas, menús, mensajes y gráficos aparecen de una). Solo se mueven los indicadores de carga, más lo poco que hace UIkit por su cuenta (menú lateral en celulares, notificaciones).
+
+`F1` muestra la ayuda de teclado:
+
+![Ayuda de teclado](docs/manual/key-help.png)
+
+## Límites conocidos
+
+- No hay recuperación de contraseña por email, segundo factor ni auditoría más allá de quién creó y modificó por última vez cada usuario.
+- Restablecer una contraseña no cierra las sesiones ya abiertas (suspender o eliminar al usuario sí).
+- No hay límite de intentos de login por dirección, solo por cuenta.
+- La grilla no edita celdas, no agrupa, no reordena columnas arrastrando ni exporta a Excel.
+- No hay equivalentes de `ComboBox`, `AutoComplete`, `MultiSelect` ni `DatePicker` de Kendo.
+- Probado en Firefox sobre Linux, con ventanas de escritorio y angostas. Falta probar en Chrome, Edge y un celular real.
+- Las ventanas minimizadas se siguen viendo aunque otra esté maximizada (en Windows quedarían tapadas).
+- Los mensajes bloquean la pantalla; las ventanas no, así que se puede usar el menú con ventanas abiertas.

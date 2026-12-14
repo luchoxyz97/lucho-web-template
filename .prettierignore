@@ -8,3 +8,4 @@ yarn.lock
 resources/client
 resources/views
 public
+manual.html

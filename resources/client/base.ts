@@ -1,4 +1,4 @@
-// Starting point of your system. Used by index-base.html.
+// Starting point of your system: add your menus and shortcuts here.
 
 registerShortcut('F1', showKeyHelp, 'Muestra esta ayuda');
 
