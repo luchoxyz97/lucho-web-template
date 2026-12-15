@@ -306,22 +306,30 @@ Con eso el módulo ya aparece en la pantalla de roles:
 
 ![El módulo nuevo en la pantalla de roles](docs/manual/tutorial-role.png)
 
-En `start/routes.ts`, dentro del grupo que tiene el prefijo `/api`, después de las rutas de roles:
+En `start/routes.ts` agregá el import arriba, junto a los otros:
 
 ```ts
-    router.get('customers', [controllers.Customers, 'index']).use(can('customers.view'))
-    router.post('customers', [controllers.Customers, 'store']).use(can('customers.create'))
-    router
-      .put('customers/:id', [controllers.Customers, 'update'])
-      .where('id', id)
-      .use(can('customers.edit'))
-    router
-      .delete('customers/:id', [controllers.Customers, 'destroy'])
-      .where('id', id)
-      .use(can('customers.delete'))
+import { crudRoutes } from '#services/crud_routes'
 ```
 
-El grupo ya exige sesión (`middleware.auth()`, el `[Authorize]`), y `can(...)` exige el permiso. **Ponelos en toda API que no sea pública:** ocultar un botón no protege nada.
+y dentro del grupo que tiene el prefijo `/api`, después de las rutas de roles:
+
+```ts
+    crudRoutes('customers', controllers.Customers)
+```
+
+Esa línea registra las cuatro rutas del módulo, cada una con su permiso:
+
+| Ruta | Método | Permiso |
+|---|---|---|
+| `GET /api/customers` | `index` | `customers.view` |
+| `POST /api/customers` | `store` | `customers.create` |
+| `PUT /api/customers/:id` | `update` | `customers.edit` |
+| `DELETE /api/customers/:id` | `destroy` | `customers.delete` |
+
+(`node ace list:routes` las muestra; también aparece un `PATCH` que va al mismo `update`.) El nombre tiene que ser un módulo de `permissions.ts`: si no, el compilador avisa. Si necesitás una ruta que no sea de estas, la escribís a mano al lado, con `can('...')`.
+
+El grupo ya exige sesión (`middleware.auth()`, el `[Authorize]`), y `crudRoutes` exige el permiso de cada ruta. **Ponelos en toda API que no sea pública:** ocultar un botón no protege nada.
 
 ### Paso 6: la pantalla
 
@@ -691,17 +699,12 @@ En `app/services/permissions.ts`, dentro de `MODULES`:
 En `start/routes.ts`, junto a las de clientes:
 
 ```ts
-    router.get('orders', [controllers.Orders, 'index']).use(can('orders.view'))
+    // The customers to choose from in the form
     router.get('orders/customers', [controllers.Orders, 'customers']).use(can('orders.view'))
-    router.post('orders', [controllers.Orders, 'store']).use(can('orders.create'))
-    router.put('orders/:id', [controllers.Orders, 'update']).where('id', id).use(can('orders.edit'))
-    router
-      .delete('orders/:id', [controllers.Orders, 'destroy'])
-      .where('id', id)
-      .use(can('orders.delete'))
+    crudRoutes('orders', controllers.Orders)
 ```
 
-(`node ace list:routes` muestra cómo quedó todo.) Con `npm run dev` corriendo, el controlador nuevo se registra solo.
+`crudRoutes` cubre las cuatro rutas de siempre; la del desplegable es distinta, así que va a mano, con su `can`. (`node ace list:routes` muestra cómo quedó todo.) Con `npm run dev` corriendo, el controlador nuevo se registra solo.
 
 ### Paso 6: la ventana, con el desplegable de clientes
 
@@ -1345,14 +1348,24 @@ Para proteger un módulo hacen falta tres cosas, explicadas en el tutorial: decl
 
 ### Agregar permisos
 
-`app/services/permissions.ts` es el **maestro de permisos**: ahí está todo lo que se puede permitir o negar, y la pantalla de roles se arma sola a partir de ese archivo. Un permiso se escribe `módulo.acción`, por ejemplo `customers.view`.
+`app/services/permissions.ts` es el **maestro de permisos**: ahí está todo lo que se puede permitir o negar. Lo declarás una vez y el resto sale de ahí: la lista de permisos de la pantalla de roles se arma sola, y el rol **Administrador** los recibe todos automáticamente, sin tocar la base. Un permiso se escribe `módulo.acción`, por ejemplo `customers.view`.
 
-**Un módulo nuevo** es una línea en `MODULES`:
+**Un módulo nuevo (por ejemplo, Clientes), en cuatro pasos:**
 
-```ts
-  customers: crud('Clientes'),                          // ver, crear, editar y eliminar
-  reports: { label: 'Informes', actions: ['view'] },    // solo algunas acciones
-```
+1. **Declararlo** en `app/services/permissions.ts`, dentro de `MODULES`:
+
+   ```ts
+     customers: crud('Clientes'),                          // ver, crear, editar y eliminar
+     reports: { label: 'Informes', actions: ['view'] },    // o solo algunas acciones
+   ```
+
+   Con esto ya aparece en **Seguridad > Roles**, y el Administrador ya lo puede todo:
+
+   ![El módulo nuevo en la pantalla de roles](docs/manual/tutorial-role.png)
+
+2. **Proteger las rutas** con `crudRoutes('customers', controllers.Customers)` (ver el tutorial), que pide el permiso correcto en cada una. Para una ruta suelta: `.use(can('customers.view'))`.
+3. **Ocultar lo que no puede usar**: `permission: 'customers.view'` en la opción del menú, y `permission: 'customers.create'` (o `edit`, `delete`) en cada botón.
+4. **Dárselo a los demás roles**, tildándolo en **Seguridad > Roles**. Un rol nuevo no tiene nada hasta que se lo des.
 
 **Una acción nueva** (por ejemplo, aprobar) son dos cosas: agregarla a `ACTIONS`, que son las columnas de la pantalla de roles, y listarla en los módulos que la usan:
 
@@ -1372,13 +1385,9 @@ router.post('orders/:id/approve', [controllers.Orders, 'approve']).where('id', i
 { text: 'Aprobar', icon: 'check', permission: 'orders.approve', needsRow: true, action: order => approve(order) }
 ```
 
-No hay que tocar la base: lo que se le da a cada rol se guarda como texto (`orders.approve`). El rol Administrador recibe los permisos nuevos solo; **a los demás roles hay que tildárselos** en **Seguridad > Roles**.
+**Los errores de tipeo no pasan:** un permiso mal escrito en una ruta lo marca el compilador. En el menú o en un botón del navegador el compilador no lo ve, y el botón quedaría oculto para todos sin avisar; por eso un test (`tests/functional/permissions.spec.ts`) revisa las rutas y el cliente y te dice cuál no existe.
 
-Un permiso mal escrito en una ruta lo marca el compilador. En el menú o en un botón del navegador, el compilador no lo ve y el botón quedaría oculto para todos sin avisar: por eso hay un test (`tests/functional/permissions.spec.ts`) que revisa las rutas y el cliente y te dice cuál no existe.
-
-Si **sacás** un módulo o una acción, lo que ya estaba guardado queda en la base pero se ignora.
-
-Un cambio de roles se aplica en el acto en el servidor; el menú de quien está conectado se actualiza al recargar.
+Lo que se le da a cada rol se guarda como texto (`orders.approve`). Si **sacás** un módulo o una acción, lo que ya estaba guardado queda en la base pero se ignora.
 
 ### Recuperar el acceso
 

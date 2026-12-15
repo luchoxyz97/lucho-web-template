@@ -4,6 +4,7 @@
 */
 
 import { controllers } from '#generated/controllers'
+import { crudRoutes } from '#services/crud_routes'
 import { middleware } from '#start/kernel'
 import router from '@adonisjs/core/services/router'
 
@@ -42,15 +43,9 @@ router
       .where('id', id)
       .use(can('users.delete'))
 
-    router.get('roles', [controllers.Roles, 'index']).use(can('roles.view'))
+    crudRoutes('roles', controllers.Roles)
     router.get('roles/catalog', [controllers.Roles, 'catalog']).use(can('roles.view'))
     router.get('roles/:id', [controllers.Roles, 'show']).where('id', id).use(can('roles.view'))
-    router.post('roles', [controllers.Roles, 'store']).use(can('roles.create'))
-    router.put('roles/:id', [controllers.Roles, 'update']).where('id', id).use(can('roles.edit'))
-    router
-      .delete('roles/:id', [controllers.Roles, 'destroy'])
-      .where('id', id)
-      .use(can('roles.delete'))
   })
   .prefix('/api')
   .use(middleware.auth())
