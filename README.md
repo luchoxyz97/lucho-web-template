@@ -299,7 +299,7 @@ export default class CustomersController {
 En `app/services/permissions.ts`, dentro de `MODULES`:
 
 ```ts
-  customers: { label: 'Clientes', actions: ['view', 'create', 'edit', 'delete'] },
+  customers: crud('Clientes'),
 ```
 
 Con eso el módulo ya aparece en la pantalla de roles:
@@ -685,7 +685,7 @@ Para un módulo nuevo, copiá el de Clientes y cambiá el modelo, el validador, 
 En `app/services/permissions.ts`, dentro de `MODULES`:
 
 ```ts
-  orders: { label: 'Pedidos', actions: ['view', 'create', 'edit', 'delete'] },
+  orders: crud('Pedidos'),
 ```
 
 En `start/routes.ts`, junto a las de clientes:
@@ -1342,6 +1342,41 @@ Un usuario puede tener varios roles y sus permisos se suman. Los roles se editan
 El rol **Administrador** puede todo y no se edita. Nadie puede dar permisos que no tiene, ni administrar a un usuario que tenga más que él, y siempre queda al menos un administrador activo.
 
 Para proteger un módulo hacen falta tres cosas, explicadas en el tutorial: declararlo en `app/services/permissions.ts`, pedir el permiso en las rutas y poner `permission` en el menú y los botones. En tu código podés preguntar con `can('customers.view')`. Lo del cliente solo oculta: **lo que protege es la ruta**.
+
+### Agregar permisos
+
+`app/services/permissions.ts` es el **maestro de permisos**: ahí está todo lo que se puede permitir o negar, y la pantalla de roles se arma sola a partir de ese archivo. Un permiso se escribe `módulo.acción`, por ejemplo `customers.view`.
+
+**Un módulo nuevo** es una línea en `MODULES`:
+
+```ts
+  customers: crud('Clientes'),                          // ver, crear, editar y eliminar
+  reports: { label: 'Informes', actions: ['view'] },    // solo algunas acciones
+```
+
+**Una acción nueva** (por ejemplo, aprobar) son dos cosas: agregarla a `ACTIONS`, que son las columnas de la pantalla de roles, y listarla en los módulos que la usan:
+
+```ts
+export const ACTIONS = { view: 'Ver', create: 'Crear', edit: 'Editar', delete: 'Eliminar', approve: 'Aprobar' }
+
+  orders: crud('Pedidos', ['approve']),
+```
+
+Y se usa como cualquier otro, en la ruta y en el botón:
+
+```ts
+router.post('orders/:id/approve', [controllers.Orders, 'approve']).where('id', id).use(can('orders.approve'))
+```
+
+```js
+{ text: 'Aprobar', icon: 'check', permission: 'orders.approve', needsRow: true, action: order => approve(order) }
+```
+
+No hay que tocar la base: lo que se le da a cada rol se guarda como texto (`orders.approve`). El rol Administrador recibe los permisos nuevos solo; **a los demás roles hay que tildárselos** en **Seguridad > Roles**.
+
+Un permiso mal escrito en una ruta lo marca el compilador. En el menú o en un botón del navegador, el compilador no lo ve y el botón quedaría oculto para todos sin avisar: por eso hay un test (`tests/functional/permissions.spec.ts`) que revisa las rutas y el cliente y te dice cuál no existe.
+
+Si **sacás** un módulo o una acción, lo que ya estaba guardado queda en la base pero se ignora.
 
 Un cambio de roles se aplica en el acto en el servidor; el menú de quien está conectado se actualiza al recargar.
 
