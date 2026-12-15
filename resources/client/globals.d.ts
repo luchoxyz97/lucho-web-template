@@ -79,6 +79,7 @@ interface Field {
     required?: boolean
     options?: (string | { value: string | number; text: string })[]
     autocomplete?: string      // for passwords: 'new-password' when choosing one
+    step?: number | 'any'      // for numbers: 'any' (default) accepts decimals, 1 only whole numbers
     width?: string
     component?: DropdownOptions
 }

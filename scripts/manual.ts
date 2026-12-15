@@ -29,6 +29,7 @@ h4 { font-size: 1.05rem; }
 pre { background: #f6f8fa; border: 1px solid #e1e4e8; border-radius: 6px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
 code { color: #9b2c5a; font-size: 13px; }
 pre code { color: #24292f; }
+p code, li code { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 800px) { .layout { display: block; padding: 0 14px; } nav { position: static; width: auto; max-height: none; padding-bottom: 0; } }
 @media print { nav { display: none; } pre { white-space: pre-wrap; } h2, h3 { break-after: avoid; } img { break-inside: avoid; } }
 `

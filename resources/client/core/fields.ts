@@ -7,6 +7,7 @@
 //     icon: 'mail',               // UIkit icon inside the field
 //     required: true,
 //     options: ['A', 'B'],        // for select: strings or { value, text }
+//     step: 1,                    // for number: 'any' (default) accepts decimals, 1 only integers
 //     width: '1-2',               // half a row (on large screens)
 //     component: { ... },         // for dropdown: component options (see ui/dropdown.js)
 //   }
@@ -37,7 +38,8 @@ function fieldsHtml(fields: Field[], data: FormValues = {}) {
             control = `<textarea class="uk-textarea uk-form-small" rows="3" ${attributes}>${escapeHtml(value)}</textarea>`;
         } else {
             control = `<input class="uk-input uk-form-small" type="${type}" value="${escapeHtml(value)}" ${attributes}
-                ${type === 'password' ? `autocomplete="${field.autocomplete ?? 'current-password'}"` : ''}>`;
+                ${type === 'password' ? `autocomplete="${field.autocomplete ?? 'current-password'}"` : ''}
+                ${type === 'number' ? `step="${field.step ?? 'any'}"` : ''}>`;
             if (icon) control = `<span class="uk-form-icon" uk-icon="icon: ${icon}; ratio: .8"></span>${control}`;
         }
         return `<div ${className}><label class="uk-display-block">${title}

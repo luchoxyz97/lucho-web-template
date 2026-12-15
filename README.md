@@ -83,9 +83,47 @@ Una carpeta nueva dentro de `public/` también hay que agregarla en `config/stat
 
 Cada `.ts` de `resources/client/` se convierte en un `.js` en `public/js/` con su propia etiqueta `<script>`. No hay `import` ni `export`: lo que un archivo declara en el nivel superior es global. **No agregues `import` ni `export`**, o el archivo deja de funcionar en el navegador.
 
+### Cómo viaja una petición
+
+Todo módulo recorre el mismo camino, y cada paso es un archivo distinto:
+
+```
+ventana (screens/*.ts)         api.get / api.send / DataSource
+   ↓  HTTP + JSON
+start/routes.ts                la ruta, con su middleware: auth (sesión) y can (permiso)
+   ↓
+app/controllers/*.ts           recibe la petición y arma la respuesta
+   ↓                           valida con app/validators/*.ts
+app/models/*.ts                el modelo Lucid habla con PostgreSQL
+   ↓
+JSON de vuelta a la ventana
+```
+
+El controlador es corto a propósito: recibe, valida, usa el modelo y responde. Si una regla de negocio crece, va a `app/services/`.
+
+### Comandos de consola
+
+`node ace` es la consola de Adonis, como `dotnet` o `php artisan`. Los que vas a usar:
+
+| Comando | Para qué |
+|---|---|
+| `node ace make:migration nombre` | crea un cambio de la base (una tabla nueva, una columna) |
+| `node ace migration:run` | aplica las migraciones pendientes |
+| `node ace migration:rollback` | deshace la última tanda |
+| `node ace migration:status` | muestra cuáles están aplicadas |
+| `node ace make:model nombre` | crea un modelo (hay que reemplazar su contenido, ver el tutorial) |
+| `node ace make:controller nombres` | crea un controlador |
+| `node ace make:validator nombre` | crea un validador |
+| `node ace make:service nombre` | crea un servicio para la lógica |
+| `node ace make:test nombre --suite=functional` | crea un test |
+| `node ace list:routes` | lista todas las rutas, con su middleware |
+| `node ace list` | lista todos los comandos |
+
+Los nombres de archivo van en inglés y en `snake_case`; los de clase, en `PascalCase`. Adonis los arma solo a partir del nombre que le pases.
+
 ## 4. Tutorial: un módulo completo
 
-Vamos a agregar **Clientes** de punta a punta: tabla, modelo, validación, API, permisos, pantalla, menú y test. Las pantallas de usuarios y roles están hechas igual y sirven de referencia.
+Vamos a agregar **Clientes** de punta a punta: tabla, modelo, validación, API, permisos, pantalla, menú y test. Las pantallas de usuarios y roles están hechas igual y sirven de referencia. Después, el capítulo 5 muestra cómo relacionar este módulo con otro.
 
 ![El módulo terminado](docs/manual/tutorial-grid.png)
 
@@ -424,7 +462,391 @@ test.group('Customers', (group) => {
 npm test && npm run typecheck && npm run lint
 ```
 
-## 5. Pantallas y APIs
+## 5. Relacionar modelos: Pedidos de un cliente
+
+Casi ningún módulo vive solo. Acá agregamos **Pedidos**, donde cada pedido pertenece a un cliente, y cada cliente tiene muchos pedidos. Seguí el tutorial anterior primero: este capítulo parte de que **Clientes** ya existe, y sigue el mismo orden.
+
+![El módulo de pedidos](docs/manual/tutorial-orders.png)
+
+### Paso 1: la tabla, con su clave foránea
+
+```bash
+node ace make:migration orders
+```
+
+```ts
+import { BaseSchema } from '@adonisjs/lucid/schema'
+
+export default class extends BaseSchema {
+  protected tableName = 'orders'
+
+  async up() {
+    this.schema.createTable(this.tableName, (table) => {
+      table.increments('id')
+      table
+        .integer('customer_id')
+        .notNullable()
+        .references('id')
+        .inTable('customers')
+        .onDelete('RESTRICT')
+      table.string('description', 200).notNullable()
+      table.decimal('total', 12, 2).notNullable().defaultTo(0)
+      table.timestamp('created_at', { useTz: true }).notNullable()
+      table.timestamp('updated_at', { useTz: true }).notNullable()
+    })
+  }
+
+  async down() {
+    this.schema.dropTable(this.tableName)
+  }
+}
+```
+
+`references('id').inTable('customers')` es la clave foránea. `RESTRICT` hace que la base se niegue a borrar un cliente que tenga pedidos. Aplicala con `node ace migration:run`.
+
+### Paso 2: los dos modelos, anclados entre sí
+
+La relación se declara en **los dos lados**. `app/models/order.ts`:
+
+```ts
+import Customer from '#models/customer'
+import { BaseModel, belongsTo, column } from '@adonisjs/lucid/orm'
+import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import type { DateTime } from 'luxon'
+
+export default class Order extends BaseModel {
+  @column({ isPrimary: true })
+  declare id: number
+
+  @column()
+  declare customerId: number
+
+  @column()
+  declare description: string
+
+  // PostgreSQL sends "decimal" as text
+  @column({ consume: (value: string) => Number(value) })
+  declare total: number
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+
+  @belongsTo(() => Customer)
+  declare customer: BelongsTo<typeof Customer>
+}
+```
+
+`@belongsTo` usa la columna `customerId` (`customer_id`) como clave. El `consume` es porque PostgreSQL entrega los `decimal` como texto: sin él, `total` llegaría como `"150.50"` y no como número.
+
+Y en `app/models/customer.ts` agregá los imports y la relación inversa:
+
+```ts
+import Order from '#models/order'
+import { BaseModel, column, hasMany } from '@adonisjs/lucid/orm'
+import type { HasMany } from '@adonisjs/lucid/types/relations'
+```
+
+```ts
+  // dentro de la clase, después de updatedAt
+  @hasMany(() => Order)
+  declare orders: HasMany<typeof Order>
+```
+
+Que los dos modelos se importen entre sí no es problema: la relación se escribe como una función (`() => Customer`) que Adonis llama más tarde.
+
+Hay una relación más que vas a necesitar: **muchos a muchos** (`@manyToMany`, con una tabla intermedia). El ejemplo está en `app/models/user.ts`: un usuario tiene varios roles, a través de `user_roles`.
+
+### Paso 3: la validación
+
+`node ace make:validator order`, y en `app/validators/order.ts`:
+
+```ts
+import '#validators/messages'
+import vine from '@vinejs/vine'
+
+export const orderValidator = vine.create({
+  customerId: vine.number().withoutDecimals().positive(),
+  description: vine.string().trim().maxLength(200),
+  total: vine.number().min(0),
+})
+```
+
+Y los nombres para los mensajes de error, en `app/validators/messages.ts` (en el segundo objeto):
+
+```ts
+    customerId: 'Cliente',
+    total: 'Total',
+```
+
+### Paso 4: el controlador
+
+Es el mismo de Clientes, con tres diferencias, marcadas en el código. `node ace make:controller orders`, y en `app/controllers/orders_controller.ts`:
+
+```ts
+import BusinessError from '#exceptions/business_error'
+import Customer from '#models/customer'
+import Order from '#models/order'
+import { paginate, type ListField } from '#services/data_source'
+import { orderValidator } from '#validators/order'
+import type { HttpContext } from '@adonisjs/core/http'
+
+const FIELDS: Record<string, ListField> = {
+  description: { column: 'description', search: true },
+  total: { column: 'total', type: 'number' },
+  createdAt: { column: 'created_at', type: 'date' },
+}
+
+const toJson = (order: Order) => ({
+  id: order.id,
+  customerId: order.customerId,
+  customerName: order.customer.name,
+  description: order.description,
+  total: order.total,
+  createdAt: order.createdAt.toFormat('yyyy-MM-dd'),
+})
+
+// The customer has to exist and be active
+async function checkCustomer(id: number) {
+  const customer = await Customer.find(id)
+  if (!customer || !customer.active) throw new BusinessError('El cliente no existe o está inactivo')
+}
+
+export default class OrdersController {
+  async index({ request }: HttpContext) {
+    // preload() brings each order's customer in one extra query, not one per row
+    const query = Order.query().preload('customer')
+    const { rows, total } = await paginate(query, request.qs(), FIELDS, 'createdAt')
+    return { data: rows.map(toJson), total }
+  }
+
+  // The customers to choose from in the form
+  async customers() {
+    const rows = await Customer.query().where('active', true).orderBy('name')
+    return { data: rows.map((customer) => ({ value: customer.id, text: customer.name })) }
+  }
+
+  async store({ request, response }: HttpContext) {
+    const data = await request.validateUsing(orderValidator)
+    await checkCustomer(data.customerId)
+    const order = await Order.create(data)
+    return response.created({ id: order.id })
+  }
+
+  async update({ request, response, params }: HttpContext) {
+    const data = await request.validateUsing(orderValidator)
+    await checkCustomer(data.customerId)
+    const order = await Order.findOrFail(params.id)
+    await order.merge(data).save()
+    return response.noContent()
+  }
+
+  async destroy({ response, params }: HttpContext) {
+    const order = await Order.findOrFail(params.id)
+    await order.delete()
+    return response.noContent()
+  }
+}
+```
+
+1. **`preload('customer')`** trae los clientes de todos los pedidos de la página con **una** consulta más. Sin él, `order.customer` no estaría cargado, y si lo cargaras pedido por pedido serían N consultas.
+2. **`customers()`** es la lista para el desplegable del formulario: `{ value, text }`, que es lo que entiende un `select`. Va en este controlador y con permiso de pedidos, para que quien carga pedidos no necesite además ver el módulo Clientes.
+3. **`checkCustomer`** es una regla de negocio. Un `BusinessError` le muestra al usuario su mensaje tal cual, con estado 422. Lo que el validador no puede saber (que el cliente exista y esté activo) se comprueba acá.
+
+Para que Clientes no deje borrar a quien tiene pedidos, en `app/controllers/customers_controller.ts` agregá el import de `BusinessError` (`import BusinessError from '#exceptions/business_error'`) y cambiá `destroy`:
+
+```ts
+  async destroy({ response, params }: HttpContext) {
+    const customer = await Customer.findOrFail(params.id)
+    const order = await customer.related('orders').query().first()
+    if (order) throw new BusinessError('No se puede eliminar: el cliente tiene pedidos')
+    await customer.delete()
+    return response.noContent()
+  }
+```
+
+`customer.related('orders')` es la relación `hasMany` en uso: una consulta ya filtrada por ese cliente. La clave foránea del Paso 1 ya lo impedía, pero con un error de base de datos que el usuario no entendería; esto le da un mensaje claro.
+
+**La receta del controlador.** No hay una clase base: cada módulo trae los suyos, y son los mismos cuatro métodos con el mismo contrato.
+
+| Método | Ruta | Responde |
+|---|---|---|
+| `index` | `GET /api/cosas` | `{ data: [...], total }` (lo usa `DataSource`) |
+| `store` | `POST /api/cosas` | `201` con `{ id }` |
+| `update` | `PUT /api/cosas/:id` | `204` |
+| `destroy` | `DELETE /api/cosas/:id` | `204` |
+
+Para un módulo nuevo, copiá el de Clientes y cambiá el modelo, el validador, `FIELDS` y `toJson`. Los errores de validación y los `BusinessError` los muestra el cliente solos.
+
+### Paso 5: permisos y rutas
+
+En `app/services/permissions.ts`, dentro de `MODULES`:
+
+```ts
+  orders: { label: 'Pedidos', actions: ['view', 'create', 'edit', 'delete'] },
+```
+
+En `start/routes.ts`, junto a las de clientes:
+
+```ts
+    router.get('orders', [controllers.Orders, 'index']).use(can('orders.view'))
+    router.get('orders/customers', [controllers.Orders, 'customers']).use(can('orders.view'))
+    router.post('orders', [controllers.Orders, 'store']).use(can('orders.create'))
+    router.put('orders/:id', [controllers.Orders, 'update']).where('id', id).use(can('orders.edit'))
+    router
+      .delete('orders/:id', [controllers.Orders, 'destroy'])
+      .where('id', id)
+      .use(can('orders.delete'))
+```
+
+(`node ace list:routes` muestra cómo quedó todo.) Con `npm run dev` corriendo, el controlador nuevo se registra solo.
+
+### Paso 6: la ventana, con el desplegable de clientes
+
+`resources/client/screens/orders.ts`:
+
+```ts
+// Orders: list, create, edit and delete.
+
+function ordersScreen() {
+    const dataSource = new DataSource({ url: '/api/orders', pageSize: 20 });
+    const reload = () => dataSource.reload();
+
+    gridWindow({
+        title: 'Pedidos',
+        icon: 'cart',
+        width: 800,
+        dataSource,
+        filterable: true,
+        columns: [
+            { field: 'customerName', title: 'Cliente', sortable: false, filterable: false },
+            { field: 'description', title: 'Descripción' },
+            { field: 'total', title: 'Total', type: 'number', format: total => Number(total).toFixed(2) },
+            { field: 'createdAt', title: 'Fecha', type: 'date' },
+        ],
+        toolbar: [
+            { text: 'Nuevo', icon: 'plus', permission: 'orders.create', action: () => orderForm(null, reload) },
+            {
+                text: 'Editar', icon: 'pencil', permission: 'orders.edit', needsRow: true, isDefault: true,
+                action: order => orderForm(order, reload),
+            },
+            {
+                text: 'Eliminar', icon: 'trash', permission: 'orders.delete', needsRow: true,
+                action: async order => {
+                    const ok = await Message.confirm(`¿Eliminar el pedido "${order.description}"?`, { button: 'Eliminar', danger: true });
+                    if (ok && await api.send('DELETE', `/api/orders/${order.id}`)) reload();
+                },
+            },
+        ],
+    });
+}
+
+// "order" null: a new one.
+async function orderForm(order: Row | null, onSaved: () => unknown) {
+    // The customers for the combo come from the server
+    const customers = await api.get<{ data: { value: number; text: string }[] }>('/api/orders/customers');
+    if (!customers) return;
+
+    formWindow({
+        title: order ? 'Editar pedido' : 'Nuevo pedido',
+        icon: 'cart',
+        data: order ?? {},
+        okText: 'Guardar',
+        fields: [
+            { name: 'customerId', label: 'Cliente', type: 'select', required: true, options: customers.data },
+            { name: 'description', label: 'Descripción', required: true },
+            { name: 'total', label: 'Total', type: 'number', required: true },
+        ],
+        onAccept: async values => {
+            const saved = order
+                ? await api.send('PUT', `/api/orders/${order.id}`, values)
+                : await api.send('POST', '/api/orders', values);
+            if (saved) onSaved();
+            return saved;
+        },
+    });
+}
+```
+
+Lo nuevo respecto de Clientes: el formulario pide primero los clientes al servidor (`api.get`) y recién después abre la ventana, con la lista como `options` del `select`. El valor elegido (`customerId`) viaja como texto y el validador lo convierte en número.
+
+La columna `customerName` se muestra pero no se ordena ni se filtra (`sortable: false`, `filterable: false`): `paginate` trabaja con las columnas de la tabla del propio modelo, y el nombre del cliente está en otra tabla.
+
+Cargala en `resources/views/app.edge`, antes de `base.js`, y agregala al menú en `resources/client/base.ts`:
+
+```html
+<script src="/js/screens/orders.js"></script>
+```
+
+```js
+        { text: '&Pedidos', icon: 'cart', help: 'Administra los pedidos', permission: 'orders.view', action: ordersScreen },
+```
+
+(dentro de las opciones del menú Ventas, debajo de Clientes).
+
+![El formulario, con el desplegable de clientes](docs/manual/tutorial-order-form.png)
+
+### Paso 7: el test
+
+`node ace make:test orders --suite=functional`, y en `tests/functional/orders.spec.ts`:
+
+```ts
+import Customer from '#models/customer'
+import { createWithPermissions, hideExistingData } from '#tests/helpers'
+import testUtils from '@adonisjs/core/services/test_utils'
+import { test } from '@japa/runner'
+
+test.group('Orders', (group) => {
+  // Everything the test writes is undone at the end
+  group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
+  group.each.setup(() => hideExistingData())
+
+  test('creates an order and lists it with its customer', async ({ client }) => {
+    const { user } = await createWithPermissions('zzorders', ['orders.view', 'orders.create'])
+    const customer = await Customer.create({ name: 'zz Ana', active: true })
+
+    const created = await client
+      .post('/api/orders')
+      .loginAs(user)
+      .withCsrfToken()
+      .json({ customerId: customer.id, description: 'zz Chairs', total: 150.5 })
+    created.assertStatus(201)
+
+    const list = await client.get('/api/orders').qs({ search: 'zz chairs' }).loginAs(user)
+    list.assertBodyContains({ data: [{ customerName: 'zz Ana', total: 150.5 }], total: 1 })
+  })
+
+  test('rejects an inactive customer', async ({ client }) => {
+    const { user } = await createWithPermissions('zzorders', ['orders.create'])
+    const customer = await Customer.create({ name: 'zz Off', active: false })
+
+    const response = await client
+      .post('/api/orders')
+      .loginAs(user)
+      .withCsrfToken()
+      .json({ customerId: customer.id, description: 'zz', total: 1 })
+    response.assertStatus(422)
+  })
+
+  test('a customer with orders cannot be deleted', async ({ client }) => {
+    const { user } = await createWithPermissions('zzdel', ['customers.delete'])
+    const customer = await Customer.create({ name: 'zz Ana', active: true })
+    await customer.related('orders').create({ description: 'zz', total: 1 })
+
+    const response = await client
+      .delete(`/api/customers/${customer.id}`)
+      .loginAs(user)
+      .withCsrfToken()
+    response.assertStatus(422)
+  })
+})
+```
+
+Notá que el test crea el pedido con `customer.related('orders').create(...)`: la relación completa sola el `customerId`. Para terminar: `npm test && npm run typecheck && npm run lint`.
+
+## 6. Pantallas y APIs
 
 Desde el navegador llamá a las APIs con `api.get` y `api.send` (muestran el motivo cuando el servidor rechaza algo), o con `$.ajax`, `$.get` y `$.post`. Todos mandan el token CSRF, que necesitan todos los `POST`, `PUT`, `PATCH` y `DELETE`, y avisan si venció la sesión (`core/ajax.ts`). `fetch` no hace ninguna de las dos cosas.
 
@@ -443,7 +865,7 @@ throw new BusinessError('El cliente tiene facturas: no se puede eliminar')
 
 El usuario ve ese mensaje tal cual.
 
-## 6. Menú
+## 7. Menú
 
 La plantilla viene con dos menús, **Inicio** y **Seguridad**, y el botón para iniciar sesión. Se definen en `resources/client/base.ts`.
 
@@ -478,7 +900,7 @@ Un menú que se queda sin opciones también se oculta.
 
 Dos cuidados al elegir atajos: el navegador se reserva algunos (`Ctrl+N`, `Ctrl+T`, `Ctrl+W`), y si un menú usa la letra `N`, `Alt+N` abre el menú en lugar de ejecutar el atajo.
 
-## 7. Íconos del escritorio
+## 8. Íconos del escritorio
 
 ```js
 createDesktopIcons([
@@ -490,7 +912,7 @@ Con mouse se abren con doble clic; con el dedo o con `Enter`, directamente. Acep
 
 ![Íconos del escritorio](docs/manual/desktop-icons.png)
 
-## 8. Mensajes
+## 9. Mensajes
 
 Para preguntar o avisar algo corto (el `MsgBox`).
 
@@ -511,7 +933,7 @@ const data = await Message.wait('Cargando', () => fetch('data.json').then(r => r
 
 ![Todos los tipos de mensaje](docs/manual/messages.png)
 
-## 9. Tipos de ventana
+## 10. Tipos de ventana
 
 | Función | Para qué | Se maximiza | Una sola a la vez |
 |---|---|---|---|
@@ -572,7 +994,7 @@ formWindow({
 });
 ```
 
-Tipos: `text`, `password`, `number`, `date`, `tel`, `email`, `textarea`, `select`, `checkbox` y `dropdown` (con `component: { ... }`, las opciones del desplegable). Los obligatorios y los formatos se validan solos.
+Tipos: `text`, `password`, `number`, `date`, `tel`, `email`, `textarea`, `select`, `checkbox` y `dropdown` (con `component: { ... }`, las opciones del desplegable). Los obligatorios y los formatos se validan solos. Los `number` aceptan decimales; con `step: 1` solo enteros.
 
 ![Ventana de formulario](docs/manual/window-form.png)
 
@@ -676,7 +1098,7 @@ Cancelar o cerrar pone `signal.aborted` en `true`; tu tarea tiene que revisarlo.
 
 ![Ventana de progreso](docs/manual/window-progress.png)
 
-## 10. Componentes
+## 11. Componentes
 
 Están en `resources/client/ui/`. Funcionan como los de Kendo: un plugin de jQuery (con el prefijo `ui`), o un `data-role` en el HTML que arranca solo.
 
@@ -886,7 +1308,7 @@ const { rows, total } = await paginate(Product.query(), request.qs(), FIELDS, 'n
 
 Lo que no está en la lista se rechaza, porque los nombres de campo llegan del navegador. El buscador y los filtros de texto ignoran mayúsculas y acentos. Una página trae como máximo 200 registros.
 
-## 11. Login, usuarios y permisos
+## 12. Login, usuarios y permisos
 
 ![La ventana de inicio de sesión](docs/manual/login.png)
 
@@ -935,7 +1357,7 @@ Si se la olvidó el único administrador, desde la consola del servidor:
 
 `node ace user:admin <usuario o email>` convierte en administrador a un usuario que ya existe.
 
-## 12. Apariencia
+## 13. Apariencia
 
 - `public/css/theme.css`: colores, degradados, sombras y redondeos. Se puede cambiar sin riesgo.
 - `public/css/styles.css`: disposición y comportamiento.

@@ -25,6 +25,7 @@ h4 { font-size: 1.05rem; }
 pre { background: #f6f8fa; border: 1px solid #e1e4e8; border-radius: 6px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
 code { color: #9b2c5a; font-size: 13px; }
 pre code { color: #24292f; }
+p code, li code { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 800px) { .layout { display: block; padding: 0 14px; } nav { position: static; width: auto; max-height: none; padding-bottom: 0; } }
 @media print { nav { display: none; } pre { white-space: pre-wrap; } h2, h3 { break-after: avoid; } img { break-inside: avoid; } }
 </style>
@@ -35,7 +36,9 @@ pre code { color: #24292f; }
 <ul><li><a href="#1-puesta-en-marcha">1. Puesta en marcha</a></li>
 <li><a href="#2-arrancar-un-sistema-nuevo">2. Arrancar un sistema nuevo</a></li>
 <li><a href="#3-dónde-está-cada-cosa">3. Dónde está cada cosa</a><ul>
-<li><a href="#el-cliente-no-usa-módulos">El cliente no usa módulos</a></li></ul></li>
+<li><a href="#el-cliente-no-usa-módulos">El cliente no usa módulos</a></li>
+<li><a href="#cómo-viaja-una-petición">Cómo viaja una petición</a></li>
+<li><a href="#comandos-de-consola">Comandos de consola</a></li></ul></li>
 <li><a href="#4-tutorial-un-módulo-completo">4. Tutorial: un módulo completo</a><ul>
 <li><a href="#paso-1-la-tabla">Paso 1: la tabla</a></li>
 <li><a href="#paso-2-el-modelo">Paso 2: el modelo</a></li>
@@ -45,18 +48,26 @@ pre code { color: #24292f; }
 <li><a href="#paso-6-la-pantalla">Paso 6: la pantalla</a></li>
 <li><a href="#paso-7-el-menú">Paso 7: el menú</a></li>
 <li><a href="#paso-8-el-test">Paso 8: el test</a></li></ul></li>
-<li><a href="#5-pantallas-y-apis">5. Pantallas y APIs</a></li>
-<li><a href="#6-menú">6. Menú</a></li>
-<li><a href="#7-íconos-del-escritorio">7. Íconos del escritorio</a></li>
-<li><a href="#8-mensajes">8. Mensajes</a></li>
-<li><a href="#9-tipos-de-ventana">9. Tipos de ventana</a><ul>
+<li><a href="#5-relacionar-modelos-pedidos-de-un-cliente">5. Relacionar modelos: Pedidos de un cliente</a><ul>
+<li><a href="#paso-1-la-tabla-con-su-clave-foránea">Paso 1: la tabla, con su clave foránea</a></li>
+<li><a href="#paso-2-los-dos-modelos-anclados-entre-sí">Paso 2: los dos modelos, anclados entre sí</a></li>
+<li><a href="#paso-3-la-validación-1">Paso 3: la validación</a></li>
+<li><a href="#paso-4-el-controlador-1">Paso 4: el controlador</a></li>
+<li><a href="#paso-5-permisos-y-rutas-1">Paso 5: permisos y rutas</a></li>
+<li><a href="#paso-6-la-ventana-con-el-desplegable-de-clientes">Paso 6: la ventana, con el desplegable de clientes</a></li>
+<li><a href="#paso-7-el-test">Paso 7: el test</a></li></ul></li>
+<li><a href="#6-pantallas-y-apis">6. Pantallas y APIs</a></li>
+<li><a href="#7-menú">7. Menú</a></li>
+<li><a href="#8-íconos-del-escritorio">8. Íconos del escritorio</a></li>
+<li><a href="#9-mensajes">9. Mensajes</a></li>
+<li><a href="#10-tipos-de-ventana">10. Tipos de ventana</a><ul>
 <li><a href="#ventana-libre">Ventana libre</a></li>
 <li><a href="#formulario-y-campos">Formulario y campos</a></li>
 <li><a href="#solapas-y-asistente">Solapas y asistente</a></li>
 <li><a href="#ventana-de-grilla">Ventana de grilla</a></li>
 <li><a href="#gráfico">Gráfico</a></li>
 <li><a href="#progreso">Progreso</a></li></ul></li>
-<li><a href="#10-componentes">10. Componentes</a><ul>
+<li><a href="#11-componentes">11. Componentes</a><ul>
 <li><a href="#uibutton">uiButton</a></li>
 <li><a href="#uidropdown">uiDropdown</a></li>
 <li><a href="#uilistview">uiListView</a></li>
@@ -66,11 +77,11 @@ pre code { color: #24292f; }
 <li><a href="#grilla-y-filtros">Grilla y filtros</a></li>
 <li><a href="#datasource">DataSource</a></li>
 <li><a href="#lo-que-tiene-que-hacer-el-servidor">Lo que tiene que hacer el servidor</a></li></ul></li>
-<li><a href="#11-login-usuarios-y-permisos">11. Login, usuarios y permisos</a><ul>
+<li><a href="#12-login-usuarios-y-permisos">12. Login, usuarios y permisos</a><ul>
 <li><a href="#cambio-de-contraseña">Cambio de contraseña</a></li>
 <li><a href="#roles-y-permisos">Roles y permisos</a></li>
 <li><a href="#recuperar-el-acceso">Recuperar el acceso</a></li></ul></li>
-<li><a href="#12-apariencia">12. Apariencia</a></li>
+<li><a href="#13-apariencia">13. Apariencia</a></li>
 <li><a href="#límites-conocidos">Límites conocidos</a></li>
 </ul>
 </nav>
@@ -161,8 +172,77 @@ tests/                  tests
 <p>Una carpeta nueva dentro de <code>public/</code> también hay que agregarla en <code>config/static.ts</code>.</p>
 <h3 id="el-cliente-no-usa-módulos">El cliente no usa módulos</h3>
 <p>Cada <code>.ts</code> de <code>resources/client/</code> se convierte en un <code>.js</code> en <code>public/js/</code> con su propia etiqueta <code>&lt;script&gt;</code>. No hay <code>import</code> ni <code>export</code>: lo que un archivo declara en el nivel superior es global. <strong>No agregues <code>import</code> ni <code>export</code></strong>, o el archivo deja de funcionar en el navegador.</p>
+<h3 id="cómo-viaja-una-petición">Cómo viaja una petición</h3>
+<p>Todo módulo recorre el mismo camino, y cada paso es un archivo distinto:</p>
+<pre><code>ventana (screens/*.ts)         api.get / api.send / DataSource
+   ↓  HTTP + JSON
+start/routes.ts                la ruta, con su middleware: auth (sesión) y can (permiso)
+   ↓
+app/controllers/*.ts           recibe la petición y arma la respuesta
+   ↓                           valida con app/validators/*.ts
+app/models/*.ts                el modelo Lucid habla con PostgreSQL
+   ↓
+JSON de vuelta a la ventana
+</code></pre>
+<p>El controlador es corto a propósito: recibe, valida, usa el modelo y responde. Si una regla de negocio crece, va a <code>app/services/</code>.</p>
+<h3 id="comandos-de-consola">Comandos de consola</h3>
+<p><code>node ace</code> es la consola de Adonis, como <code>dotnet</code> o <code>php artisan</code>. Los que vas a usar:</p>
+<div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small">
+<thead>
+<tr>
+<th>Comando</th>
+<th>Para qué</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>node ace make:migration nombre</code></td>
+<td>crea un cambio de la base (una tabla nueva, una columna)</td>
+</tr>
+<tr>
+<td><code>node ace migration:run</code></td>
+<td>aplica las migraciones pendientes</td>
+</tr>
+<tr>
+<td><code>node ace migration:rollback</code></td>
+<td>deshace la última tanda</td>
+</tr>
+<tr>
+<td><code>node ace migration:status</code></td>
+<td>muestra cuáles están aplicadas</td>
+</tr>
+<tr>
+<td><code>node ace make:model nombre</code></td>
+<td>crea un modelo (hay que reemplazar su contenido, ver el tutorial)</td>
+</tr>
+<tr>
+<td><code>node ace make:controller nombres</code></td>
+<td>crea un controlador</td>
+</tr>
+<tr>
+<td><code>node ace make:validator nombre</code></td>
+<td>crea un validador</td>
+</tr>
+<tr>
+<td><code>node ace make:service nombre</code></td>
+<td>crea un servicio para la lógica</td>
+</tr>
+<tr>
+<td><code>node ace make:test nombre --suite=functional</code></td>
+<td>crea un test</td>
+</tr>
+<tr>
+<td><code>node ace list:routes</code></td>
+<td>lista todas las rutas, con su middleware</td>
+</tr>
+<tr>
+<td><code>node ace list</code></td>
+<td>lista todos los comandos</td>
+</tr>
+</tbody></table>
+</div>
+<p>Los nombres de archivo van en inglés y en <code>snake_case</code>; los de clase, en <code>PascalCase</code>. Adonis los arma solo a partir del nombre que le pases.</p>
 <h2 id="4-tutorial-un-módulo-completo">4. Tutorial: un módulo completo</h2>
-<p>Vamos a agregar <strong>Clientes</strong> de punta a punta: tabla, modelo, validación, API, permisos, pantalla, menú y test. Las pantallas de usuarios y roles están hechas igual y sirven de referencia.</p>
+<p>Vamos a agregar <strong>Clientes</strong> de punta a punta: tabla, modelo, validación, API, permisos, pantalla, menú y test. Las pantallas de usuarios y roles están hechas igual y sirven de referencia. Después, el capítulo 5 muestra cómo relacionar este módulo con otro.</p>
 <p><img src="docs/manual/tutorial-grid.png" alt="El módulo terminado"></p>
 <p>Antes de empezar dejá <code>npm run dev</code> corriendo en otra terminal. Es quien registra los controladores nuevos: sin él, <code>start/routes.ts</code> no encuentra <code>controllers.Customers</code>.</p>
 <h3 id="paso-1-la-tabla">Paso 1: la tabla</h3>
@@ -433,7 +513,351 @@ test.group(&#39;Customers&#39;, (group) =&gt; {
 <p><code>hideExistingData</code> aparta, solo durante el test, los usuarios y roles que ya tenga la base (no toca tus otras tablas). Para terminar:</p>
 <pre><code class="language-bash">npm test &amp;&amp; npm run typecheck &amp;&amp; npm run lint
 </code></pre>
-<h2 id="5-pantallas-y-apis">5. Pantallas y APIs</h2>
+<h2 id="5-relacionar-modelos-pedidos-de-un-cliente">5. Relacionar modelos: Pedidos de un cliente</h2>
+<p>Casi ningún módulo vive solo. Acá agregamos <strong>Pedidos</strong>, donde cada pedido pertenece a un cliente, y cada cliente tiene muchos pedidos. Seguí el tutorial anterior primero: este capítulo parte de que <strong>Clientes</strong> ya existe, y sigue el mismo orden.</p>
+<p><img src="docs/manual/tutorial-orders.png" alt="El módulo de pedidos"></p>
+<h3 id="paso-1-la-tabla-con-su-clave-foránea">Paso 1: la tabla, con su clave foránea</h3>
+<pre><code class="language-bash">node ace make:migration orders
+</code></pre>
+<pre><code class="language-ts">import { BaseSchema } from &#39;@adonisjs/lucid/schema&#39;
+
+export default class extends BaseSchema {
+  protected tableName = &#39;orders&#39;
+
+  async up() {
+    this.schema.createTable(this.tableName, (table) =&gt; {
+      table.increments(&#39;id&#39;)
+      table
+        .integer(&#39;customer_id&#39;)
+        .notNullable()
+        .references(&#39;id&#39;)
+        .inTable(&#39;customers&#39;)
+        .onDelete(&#39;RESTRICT&#39;)
+      table.string(&#39;description&#39;, 200).notNullable()
+      table.decimal(&#39;total&#39;, 12, 2).notNullable().defaultTo(0)
+      table.timestamp(&#39;created_at&#39;, { useTz: true }).notNullable()
+      table.timestamp(&#39;updated_at&#39;, { useTz: true }).notNullable()
+    })
+  }
+
+  async down() {
+    this.schema.dropTable(this.tableName)
+  }
+}
+</code></pre>
+<p><code>references(&#39;id&#39;).inTable(&#39;customers&#39;)</code> es la clave foránea. <code>RESTRICT</code> hace que la base se niegue a borrar un cliente que tenga pedidos. Aplicala con <code>node ace migration:run</code>.</p>
+<h3 id="paso-2-los-dos-modelos-anclados-entre-sí">Paso 2: los dos modelos, anclados entre sí</h3>
+<p>La relación se declara en <strong>los dos lados</strong>. <code>app/models/order.ts</code>:</p>
+<pre><code class="language-ts">import Customer from &#39;#models/customer&#39;
+import { BaseModel, belongsTo, column } from &#39;@adonisjs/lucid/orm&#39;
+import type { BelongsTo } from &#39;@adonisjs/lucid/types/relations&#39;
+import type { DateTime } from &#39;luxon&#39;
+
+export default class Order extends BaseModel {
+  @column({ isPrimary: true })
+  declare id: number
+
+  @column()
+  declare customerId: number
+
+  @column()
+  declare description: string
+
+  // PostgreSQL sends &quot;decimal&quot; as text
+  @column({ consume: (value: string) =&gt; Number(value) })
+  declare total: number
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+
+  @belongsTo(() =&gt; Customer)
+  declare customer: BelongsTo&lt;typeof Customer&gt;
+}
+</code></pre>
+<p><code>@belongsTo</code> usa la columna <code>customerId</code> (<code>customer_id</code>) como clave. El <code>consume</code> es porque PostgreSQL entrega los <code>decimal</code> como texto: sin él, <code>total</code> llegaría como <code>&quot;150.50&quot;</code> y no como número.</p>
+<p>Y en <code>app/models/customer.ts</code> agregá los imports y la relación inversa:</p>
+<pre><code class="language-ts">import Order from &#39;#models/order&#39;
+import { BaseModel, column, hasMany } from &#39;@adonisjs/lucid/orm&#39;
+import type { HasMany } from &#39;@adonisjs/lucid/types/relations&#39;
+</code></pre>
+<pre><code class="language-ts">  // dentro de la clase, después de updatedAt
+  @hasMany(() =&gt; Order)
+  declare orders: HasMany&lt;typeof Order&gt;
+</code></pre>
+<p>Que los dos modelos se importen entre sí no es problema: la relación se escribe como una función (<code>() =&gt; Customer</code>) que Adonis llama más tarde.</p>
+<p>Hay una relación más que vas a necesitar: <strong>muchos a muchos</strong> (<code>@manyToMany</code>, con una tabla intermedia). El ejemplo está en <code>app/models/user.ts</code>: un usuario tiene varios roles, a través de <code>user_roles</code>.</p>
+<h3 id="paso-3-la-validación-1">Paso 3: la validación</h3>
+<p><code>node ace make:validator order</code>, y en <code>app/validators/order.ts</code>:</p>
+<pre><code class="language-ts">import &#39;#validators/messages&#39;
+import vine from &#39;@vinejs/vine&#39;
+
+export const orderValidator = vine.create({
+  customerId: vine.number().withoutDecimals().positive(),
+  description: vine.string().trim().maxLength(200),
+  total: vine.number().min(0),
+})
+</code></pre>
+<p>Y los nombres para los mensajes de error, en <code>app/validators/messages.ts</code> (en el segundo objeto):</p>
+<pre><code class="language-ts">    customerId: &#39;Cliente&#39;,
+    total: &#39;Total&#39;,
+</code></pre>
+<h3 id="paso-4-el-controlador-1">Paso 4: el controlador</h3>
+<p>Es el mismo de Clientes, con tres diferencias, marcadas en el código. <code>node ace make:controller orders</code>, y en <code>app/controllers/orders_controller.ts</code>:</p>
+<pre><code class="language-ts">import BusinessError from &#39;#exceptions/business_error&#39;
+import Customer from &#39;#models/customer&#39;
+import Order from &#39;#models/order&#39;
+import { paginate, type ListField } from &#39;#services/data_source&#39;
+import { orderValidator } from &#39;#validators/order&#39;
+import type { HttpContext } from &#39;@adonisjs/core/http&#39;
+
+const FIELDS: Record&lt;string, ListField&gt; = {
+  description: { column: &#39;description&#39;, search: true },
+  total: { column: &#39;total&#39;, type: &#39;number&#39; },
+  createdAt: { column: &#39;created_at&#39;, type: &#39;date&#39; },
+}
+
+const toJson = (order: Order) =&gt; ({
+  id: order.id,
+  customerId: order.customerId,
+  customerName: order.customer.name,
+  description: order.description,
+  total: order.total,
+  createdAt: order.createdAt.toFormat(&#39;yyyy-MM-dd&#39;),
+})
+
+// The customer has to exist and be active
+async function checkCustomer(id: number) {
+  const customer = await Customer.find(id)
+  if (!customer || !customer.active) throw new BusinessError(&#39;El cliente no existe o está inactivo&#39;)
+}
+
+export default class OrdersController {
+  async index({ request }: HttpContext) {
+    // preload() brings each order&#39;s customer in one extra query, not one per row
+    const query = Order.query().preload(&#39;customer&#39;)
+    const { rows, total } = await paginate(query, request.qs(), FIELDS, &#39;createdAt&#39;)
+    return { data: rows.map(toJson), total }
+  }
+
+  // The customers to choose from in the form
+  async customers() {
+    const rows = await Customer.query().where(&#39;active&#39;, true).orderBy(&#39;name&#39;)
+    return { data: rows.map((customer) =&gt; ({ value: customer.id, text: customer.name })) }
+  }
+
+  async store({ request, response }: HttpContext) {
+    const data = await request.validateUsing(orderValidator)
+    await checkCustomer(data.customerId)
+    const order = await Order.create(data)
+    return response.created({ id: order.id })
+  }
+
+  async update({ request, response, params }: HttpContext) {
+    const data = await request.validateUsing(orderValidator)
+    await checkCustomer(data.customerId)
+    const order = await Order.findOrFail(params.id)
+    await order.merge(data).save()
+    return response.noContent()
+  }
+
+  async destroy({ response, params }: HttpContext) {
+    const order = await Order.findOrFail(params.id)
+    await order.delete()
+    return response.noContent()
+  }
+}
+</code></pre>
+<ol>
+<li><strong><code>preload(&#39;customer&#39;)</code></strong> trae los clientes de todos los pedidos de la página con <strong>una</strong> consulta más. Sin él, <code>order.customer</code> no estaría cargado, y si lo cargaras pedido por pedido serían N consultas.</li>
+<li><strong><code>customers()</code></strong> es la lista para el desplegable del formulario: <code>{ value, text }</code>, que es lo que entiende un <code>select</code>. Va en este controlador y con permiso de pedidos, para que quien carga pedidos no necesite además ver el módulo Clientes.</li>
+<li><strong><code>checkCustomer</code></strong> es una regla de negocio. Un <code>BusinessError</code> le muestra al usuario su mensaje tal cual, con estado 422. Lo que el validador no puede saber (que el cliente exista y esté activo) se comprueba acá.</li>
+</ol>
+<p>Para que Clientes no deje borrar a quien tiene pedidos, en <code>app/controllers/customers_controller.ts</code> agregá el import de <code>BusinessError</code> (<code>import BusinessError from &#39;#exceptions/business_error&#39;</code>) y cambiá <code>destroy</code>:</p>
+<pre><code class="language-ts">  async destroy({ response, params }: HttpContext) {
+    const customer = await Customer.findOrFail(params.id)
+    const order = await customer.related(&#39;orders&#39;).query().first()
+    if (order) throw new BusinessError(&#39;No se puede eliminar: el cliente tiene pedidos&#39;)
+    await customer.delete()
+    return response.noContent()
+  }
+</code></pre>
+<p><code>customer.related(&#39;orders&#39;)</code> es la relación <code>hasMany</code> en uso: una consulta ya filtrada por ese cliente. La clave foránea del Paso 1 ya lo impedía, pero con un error de base de datos que el usuario no entendería; esto le da un mensaje claro.</p>
+<p><strong>La receta del controlador.</strong> No hay una clase base: cada módulo trae los suyos, y son los mismos cuatro métodos con el mismo contrato.</p>
+<div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small">
+<thead>
+<tr>
+<th>Método</th>
+<th>Ruta</th>
+<th>Responde</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>index</code></td>
+<td><code>GET /api/cosas</code></td>
+<td><code>{ data: [...], total }</code> (lo usa <code>DataSource</code>)</td>
+</tr>
+<tr>
+<td><code>store</code></td>
+<td><code>POST /api/cosas</code></td>
+<td><code>201</code> con <code>{ id }</code></td>
+</tr>
+<tr>
+<td><code>update</code></td>
+<td><code>PUT /api/cosas/:id</code></td>
+<td><code>204</code></td>
+</tr>
+<tr>
+<td><code>destroy</code></td>
+<td><code>DELETE /api/cosas/:id</code></td>
+<td><code>204</code></td>
+</tr>
+</tbody></table>
+</div>
+<p>Para un módulo nuevo, copiá el de Clientes y cambiá el modelo, el validador, <code>FIELDS</code> y <code>toJson</code>. Los errores de validación y los <code>BusinessError</code> los muestra el cliente solos.</p>
+<h3 id="paso-5-permisos-y-rutas-1">Paso 5: permisos y rutas</h3>
+<p>En <code>app/services/permissions.ts</code>, dentro de <code>MODULES</code>:</p>
+<pre><code class="language-ts">  orders: { label: &#39;Pedidos&#39;, actions: [&#39;view&#39;, &#39;create&#39;, &#39;edit&#39;, &#39;delete&#39;] },
+</code></pre>
+<p>En <code>start/routes.ts</code>, junto a las de clientes:</p>
+<pre><code class="language-ts">    router.get(&#39;orders&#39;, [controllers.Orders, &#39;index&#39;]).use(can(&#39;orders.view&#39;))
+    router.get(&#39;orders/customers&#39;, [controllers.Orders, &#39;customers&#39;]).use(can(&#39;orders.view&#39;))
+    router.post(&#39;orders&#39;, [controllers.Orders, &#39;store&#39;]).use(can(&#39;orders.create&#39;))
+    router.put(&#39;orders/:id&#39;, [controllers.Orders, &#39;update&#39;]).where(&#39;id&#39;, id).use(can(&#39;orders.edit&#39;))
+    router
+      .delete(&#39;orders/:id&#39;, [controllers.Orders, &#39;destroy&#39;])
+      .where(&#39;id&#39;, id)
+      .use(can(&#39;orders.delete&#39;))
+</code></pre>
+<p>(<code>node ace list:routes</code> muestra cómo quedó todo.) Con <code>npm run dev</code> corriendo, el controlador nuevo se registra solo.</p>
+<h3 id="paso-6-la-ventana-con-el-desplegable-de-clientes">Paso 6: la ventana, con el desplegable de clientes</h3>
+<p><code>resources/client/screens/orders.ts</code>:</p>
+<pre><code class="language-ts">// Orders: list, create, edit and delete.
+
+function ordersScreen() {
+    const dataSource = new DataSource({ url: &#39;/api/orders&#39;, pageSize: 20 });
+    const reload = () =&gt; dataSource.reload();
+
+    gridWindow({
+        title: &#39;Pedidos&#39;,
+        icon: &#39;cart&#39;,
+        width: 800,
+        dataSource,
+        filterable: true,
+        columns: [
+            { field: &#39;customerName&#39;, title: &#39;Cliente&#39;, sortable: false, filterable: false },
+            { field: &#39;description&#39;, title: &#39;Descripción&#39; },
+            { field: &#39;total&#39;, title: &#39;Total&#39;, type: &#39;number&#39;, format: total =&gt; Number(total).toFixed(2) },
+            { field: &#39;createdAt&#39;, title: &#39;Fecha&#39;, type: &#39;date&#39; },
+        ],
+        toolbar: [
+            { text: &#39;Nuevo&#39;, icon: &#39;plus&#39;, permission: &#39;orders.create&#39;, action: () =&gt; orderForm(null, reload) },
+            {
+                text: &#39;Editar&#39;, icon: &#39;pencil&#39;, permission: &#39;orders.edit&#39;, needsRow: true, isDefault: true,
+                action: order =&gt; orderForm(order, reload),
+            },
+            {
+                text: &#39;Eliminar&#39;, icon: &#39;trash&#39;, permission: &#39;orders.delete&#39;, needsRow: true,
+                action: async order =&gt; {
+                    const ok = await Message.confirm(`¿Eliminar el pedido &quot;${order.description}&quot;?`, { button: &#39;Eliminar&#39;, danger: true });
+                    if (ok &amp;&amp; await api.send(&#39;DELETE&#39;, `/api/orders/${order.id}`)) reload();
+                },
+            },
+        ],
+    });
+}
+
+// &quot;order&quot; null: a new one.
+async function orderForm(order: Row | null, onSaved: () =&gt; unknown) {
+    // The customers for the combo come from the server
+    const customers = await api.get&lt;{ data: { value: number; text: string }[] }&gt;(&#39;/api/orders/customers&#39;);
+    if (!customers) return;
+
+    formWindow({
+        title: order ? &#39;Editar pedido&#39; : &#39;Nuevo pedido&#39;,
+        icon: &#39;cart&#39;,
+        data: order ?? {},
+        okText: &#39;Guardar&#39;,
+        fields: [
+            { name: &#39;customerId&#39;, label: &#39;Cliente&#39;, type: &#39;select&#39;, required: true, options: customers.data },
+            { name: &#39;description&#39;, label: &#39;Descripción&#39;, required: true },
+            { name: &#39;total&#39;, label: &#39;Total&#39;, type: &#39;number&#39;, required: true },
+        ],
+        onAccept: async values =&gt; {
+            const saved = order
+                ? await api.send(&#39;PUT&#39;, `/api/orders/${order.id}`, values)
+                : await api.send(&#39;POST&#39;, &#39;/api/orders&#39;, values);
+            if (saved) onSaved();
+            return saved;
+        },
+    });
+}
+</code></pre>
+<p>Lo nuevo respecto de Clientes: el formulario pide primero los clientes al servidor (<code>api.get</code>) y recién después abre la ventana, con la lista como <code>options</code> del <code>select</code>. El valor elegido (<code>customerId</code>) viaja como texto y el validador lo convierte en número.</p>
+<p>La columna <code>customerName</code> se muestra pero no se ordena ni se filtra (<code>sortable: false</code>, <code>filterable: false</code>): <code>paginate</code> trabaja con las columnas de la tabla del propio modelo, y el nombre del cliente está en otra tabla.</p>
+<p>Cargala en <code>resources/views/app.edge</code>, antes de <code>base.js</code>, y agregala al menú en <code>resources/client/base.ts</code>:</p>
+<pre><code class="language-html">&lt;script src=&quot;/js/screens/orders.js&quot;&gt;&lt;/script&gt;
+</code></pre>
+<pre><code class="language-js">        { text: &#39;&amp;Pedidos&#39;, icon: &#39;cart&#39;, help: &#39;Administra los pedidos&#39;, permission: &#39;orders.view&#39;, action: ordersScreen },
+</code></pre>
+<p>(dentro de las opciones del menú Ventas, debajo de Clientes).</p>
+<p><img src="docs/manual/tutorial-order-form.png" alt="El formulario, con el desplegable de clientes"></p>
+<h3 id="paso-7-el-test">Paso 7: el test</h3>
+<p><code>node ace make:test orders --suite=functional</code>, y en <code>tests/functional/orders.spec.ts</code>:</p>
+<pre><code class="language-ts">import Customer from &#39;#models/customer&#39;
+import { createWithPermissions, hideExistingData } from &#39;#tests/helpers&#39;
+import testUtils from &#39;@adonisjs/core/services/test_utils&#39;
+import { test } from &#39;@japa/runner&#39;
+
+test.group(&#39;Orders&#39;, (group) =&gt; {
+  // Everything the test writes is undone at the end
+  group.each.setup(() =&gt; testUtils.db().wrapInGlobalTransaction())
+  group.each.setup(() =&gt; hideExistingData())
+
+  test(&#39;creates an order and lists it with its customer&#39;, async ({ client }) =&gt; {
+    const { user } = await createWithPermissions(&#39;zzorders&#39;, [&#39;orders.view&#39;, &#39;orders.create&#39;])
+    const customer = await Customer.create({ name: &#39;zz Ana&#39;, active: true })
+
+    const created = await client
+      .post(&#39;/api/orders&#39;)
+      .loginAs(user)
+      .withCsrfToken()
+      .json({ customerId: customer.id, description: &#39;zz Chairs&#39;, total: 150.5 })
+    created.assertStatus(201)
+
+    const list = await client.get(&#39;/api/orders&#39;).qs({ search: &#39;zz chairs&#39; }).loginAs(user)
+    list.assertBodyContains({ data: [{ customerName: &#39;zz Ana&#39;, total: 150.5 }], total: 1 })
+  })
+
+  test(&#39;rejects an inactive customer&#39;, async ({ client }) =&gt; {
+    const { user } = await createWithPermissions(&#39;zzorders&#39;, [&#39;orders.create&#39;])
+    const customer = await Customer.create({ name: &#39;zz Off&#39;, active: false })
+
+    const response = await client
+      .post(&#39;/api/orders&#39;)
+      .loginAs(user)
+      .withCsrfToken()
+      .json({ customerId: customer.id, description: &#39;zz&#39;, total: 1 })
+    response.assertStatus(422)
+  })
+
+  test(&#39;a customer with orders cannot be deleted&#39;, async ({ client }) =&gt; {
+    const { user } = await createWithPermissions(&#39;zzdel&#39;, [&#39;customers.delete&#39;])
+    const customer = await Customer.create({ name: &#39;zz Ana&#39;, active: true })
+    await customer.related(&#39;orders&#39;).create({ description: &#39;zz&#39;, total: 1 })
+
+    const response = await client
+      .delete(`/api/customers/${customer.id}`)
+      .loginAs(user)
+      .withCsrfToken()
+    response.assertStatus(422)
+  })
+})
+</code></pre>
+<p>Notá que el test crea el pedido con <code>customer.related(&#39;orders&#39;).create(...)</code>: la relación completa sola el <code>customerId</code>. Para terminar: <code>npm test &amp;&amp; npm run typecheck &amp;&amp; npm run lint</code>.</p>
+<h2 id="6-pantallas-y-apis">6. Pantallas y APIs</h2>
 <p>Desde el navegador llamá a las APIs con <code>api.get</code> y <code>api.send</code> (muestran el motivo cuando el servidor rechaza algo), o con <code>$.ajax</code>, <code>$.get</code> y <code>$.post</code>. Todos mandan el token CSRF, que necesitan todos los <code>POST</code>, <code>PUT</code>, <code>PATCH</code> y <code>DELETE</code>, y avisan si venció la sesión (<code>core/ajax.ts</code>). <code>fetch</code> no hace ninguna de las dos cosas.</p>
 <pre><code class="language-js">const customer = await api.get(&#39;/api/customers/5&#39;);          // null si falló
 if (await api.send(&#39;DELETE&#39;, &#39;/api/customers/5&#39;)) reload();  // false si el servidor lo rechazó
@@ -444,7 +868,7 @@ if (await api.send(&#39;DELETE&#39;, &#39;/api/customers/5&#39;)) reload();  // 
 throw new BusinessError(&#39;El cliente tiene facturas: no se puede eliminar&#39;)
 </code></pre>
 <p>El usuario ve ese mensaje tal cual.</p>
-<h2 id="6-menú">6. Menú</h2>
+<h2 id="7-menú">7. Menú</h2>
 <p>La plantilla viene con dos menús, <strong>Inicio</strong> y <strong>Seguridad</strong>, y el botón para iniciar sesión. Se definen en <code>resources/client/base.ts</code>.</p>
 <pre><code class="language-js">createMenu(&#39;#menu&#39;, [
     { title: &#39;&amp;Archivo&#39;, options: [
@@ -508,14 +932,14 @@ throw new BusinessError(&#39;El cliente tiene facturas: no se puede eliminar&#39
 </div>
 <p>Un menú que se queda sin opciones también se oculta.</p>
 <p>Dos cuidados al elegir atajos: el navegador se reserva algunos (<code>Ctrl+N</code>, <code>Ctrl+T</code>, <code>Ctrl+W</code>), y si un menú usa la letra <code>N</code>, <code>Alt+N</code> abre el menú en lugar de ejecutar el atajo.</p>
-<h2 id="7-íconos-del-escritorio">7. Íconos del escritorio</h2>
+<h2 id="8-íconos-del-escritorio">8. Íconos del escritorio</h2>
 <pre><code class="language-js">createDesktopIcons([
     { text: &#39;Clientes&#39;, icon: &#39;users&#39;, help: &#39;Alta de clientes&#39;, action: customersScreen },
 ]);
 </code></pre>
 <p>Con mouse se abren con doble clic; con el dedo o con <code>Enter</code>, directamente. Aceptan <code>requiresSession</code> y <code>permission</code>.</p>
 <p><img src="docs/manual/desktop-icons.png" alt="Íconos del escritorio"></p>
-<h2 id="8-mensajes">8. Mensajes</h2>
+<h2 id="9-mensajes">9. Mensajes</h2>
 <p>Para preguntar o avisar algo corto (el <code>MsgBox</code>).</p>
 <pre><code class="language-js">Message.info(&#39;Título&#39;, &#39;Texto&#39;);
 Message.success(&#39;Guardado&#39;);
@@ -530,7 +954,7 @@ const data = await Message.wait(&#39;Cargando&#39;, () =&gt; fetch(&#39;data.jso
 </code></pre>
 <p><code>Message.fire({...})</code> acepta cualquier opción de SweetAlert2.</p>
 <p><img src="docs/manual/messages.png" alt="Todos los tipos de mensaje"></p>
-<h2 id="9-tipos-de-ventana">9. Tipos de ventana</h2>
+<h2 id="10-tipos-de-ventana">10. Tipos de ventana</h2>
 <div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small">
 <thead>
 <tr>
@@ -620,7 +1044,7 @@ win.isNew;          // false si era única y ya estaba abierta: no hay que armar
     onAccept: data =&gt; console.log(data),
 });
 </code></pre>
-<p>Tipos: <code>text</code>, <code>password</code>, <code>number</code>, <code>date</code>, <code>tel</code>, <code>email</code>, <code>textarea</code>, <code>select</code>, <code>checkbox</code> y <code>dropdown</code> (con <code>component: { ... }</code>, las opciones del desplegable). Los obligatorios y los formatos se validan solos.</p>
+<p>Tipos: <code>text</code>, <code>password</code>, <code>number</code>, <code>date</code>, <code>tel</code>, <code>email</code>, <code>textarea</code>, <code>select</code>, <code>checkbox</code> y <code>dropdown</code> (con <code>component: { ... }</code>, las opciones del desplegable). Los obligatorios y los formatos se validan solos. Los <code>number</code> aceptan decimales; con <code>step: 1</code> solo enteros.</p>
 <p><img src="docs/manual/window-form.png" alt="Ventana de formulario"></p>
 <h3 id="solapas-y-asistente">Solapas y asistente</h3>
 <pre><code class="language-js">tabsWindow({
@@ -696,7 +1120,7 @@ wizardWindow({
 </code></pre>
 <p>Cancelar o cerrar pone <code>signal.aborted</code> en <code>true</code>; tu tarea tiene que revisarlo.</p>
 <p><img src="docs/manual/window-progress.png" alt="Ventana de progreso"></p>
-<h2 id="10-componentes">10. Componentes</h2>
+<h2 id="11-componentes">11. Componentes</h2>
 <p>Están en <code>resources/client/ui/</code>. Funcionan como los de Kendo: un plugin de jQuery (con el prefijo <code>ui</code>), o un <code>data-role</code> en el HTML que arranca solo.</p>
 <pre><code class="language-js">$(&#39;#customers&#39;).uiGrid({ columns, dataSource });
 const grid = $(&#39;#customers&#39;).data(&#39;ui&#39;);       // la instancia, para llamar a sus métodos
@@ -892,7 +1316,7 @@ new DataSource({ url: &#39;/api/products&#39;, pageSize: 20 });       // todo lo
 const { rows, total } = await paginate(Product.query(), request.qs(), FIELDS, &#39;name&#39;)
 </code></pre>
 <p>Lo que no está en la lista se rechaza, porque los nombres de campo llegan del navegador. El buscador y los filtros de texto ignoran mayúsculas y acentos. Una página trae como máximo 200 registros.</p>
-<h2 id="11-login-usuarios-y-permisos">11. Login, usuarios y permisos</h2>
+<h2 id="12-login-usuarios-y-permisos">12. Login, usuarios y permisos</h2>
 <p><img src="docs/manual/login.png" alt="La ventana de inicio de sesión"></p>
 <p>En <code>resources/client/config.ts</code>:</p>
 <div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small">
@@ -937,7 +1361,7 @@ const { rows, total } = await paginate(Product.query(), request.qs(), FIELDS, &#
 <li>Si el nuevo era solo para salir del paso, eliminalo desde la cuenta recuperada.</li>
 </ol>
 <p><code>node ace user:admin &lt;usuario o email&gt;</code> convierte en administrador a un usuario que ya existe.</p>
-<h2 id="12-apariencia">12. Apariencia</h2>
+<h2 id="13-apariencia">13. Apariencia</h2>
 <ul>
 <li><code>public/css/theme.css</code>: colores, degradados, sombras y redondeos. Se puede cambiar sin riesgo.</li>
 <li><code>public/css/styles.css</code>: disposición y comportamiento.</li>
